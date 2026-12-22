@@ -2,6 +2,8 @@
 
 Paste a GitHub repo link and fly through it as a 3D city at night. The city is laid out the way a developer thinks about a repo: services and packages are sectors, folders are blocks, files are buildings, and the files and folders everyone knows by name look like what they are.
 
+**[Open Codebase City](https://justintran26.github.io/Code-City/)** in your browser. There is nothing to install.
+
 ![A small shop's repo as a city at night: blue TypeScript towers, a town hall for package.json, a container dock for the Dockerfile, test towers under construction, and the name of the repo in white letters on a hill.](docs/city.jpg)
 
 - **See the shape of a repo at once.** The height of a building is its length in lines of code, its color is the language, and its shape is the kind of file: tests are building sites, docs are parks, a `README` is a library.
@@ -9,7 +11,7 @@ Paste a GitHub repo link and fly through it as a 3D city at night. The city is l
 - **Take the tour.** It explains the city with real examples from the repo you loaded.
 - **No server and no AI.** The app runs in your browser and reads public files from GitHub.
 
-## Run it
+## Run it on your computer
 
 You need [Node.js](https://nodejs.org) 22.18 or newer (check with `node -v`).
 
@@ -160,7 +162,7 @@ No AI is used inside the app. See [IDEAS.md](./IDEAS.md) for what people, street
 | M1 Real repos | Done: paste any public GitHub repo |
 | M2 Interaction | Done: hover tooltip, click for details and a GitHub link |
 | M3 Readability | Done: district names, language legend and filter, search and fly-to-file |
-| M4 Ship v1 | Partly: three showcase repos are preloaded. Not yet deployed |
+| M4 Ship v1 | Done: three showcase repos are preloaded, and the app is online |
 
 The city also has a night look (lit windows, streetlights), traffic that shows which file imports which, a rise animation when a city loads, sectors for services and packages, a shape for each kind of file, landmark buildings, a guided tour, and shareable links (`?repo=owner/name&file=path`).
 
