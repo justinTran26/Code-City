@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Codebase City</title>
+    <meta name="description" content="Paste a GitHub repo and fly through it as a 3D city. Each building is a file. Each vehicle is an import." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Codebase City" />
+    <meta property="og:description" content="Paste a GitHub repo and fly through it as a 3D city. Each building is a file. Each vehicle is an import." />
+    <meta name="theme-color" content="#10141f" />
+    <style>html{background:#10141f}.curtain{color:#9fb0cc;text-align:center;background:#10141f;flex-direction:column;justify-content:center;align-items:center;gap:18px;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;position:fixed;inset:0}.curtain p{min-height:1.4em;margin:0}.curtain-towers{border-bottom:2px solid #33405a;align-items:flex-end;gap:7px;height:84px;padding:0 10px;display:flex}.curtain-towers span{transform-origin:bottom;background:linear-gradient(#66748f,#3a465e);border-radius:2px 2px 0 0;width:15px}.curtain-open{visibility:hidden;opacity:0;pointer-events:none}.curtain-open>*{opacity:0}@media (prefers-reduced-motion:no-preference){.curtain{transition:opacity .2s}.curtain>*{transition:opacity .16s}.curtain-open{transition:opacity .6s .12s,visibility 0s .72s}.curtain-towers.moving span{will-change:transform;animation:1.6s ease-in-out infinite alternate tower-rise}}@keyframes tower-rise{0%{transform:scaleY(.25)}to{transform:scaleY(1)}}</style>
+    <script type="module" crossorigin src="./assets/index-BlMOX2Ok.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-V_0Ge4J0.css">
+  </head>
+  <body>
+    <div id="root">
+      <!-- Shows until the app takes over. A copy of src/ui/Curtain.tsx. -->
+      <div class="curtain">
+        <div class="curtain-towers moving" aria-hidden="true">
+          <span style="height: 42%; animation-delay: -0.00s"></span>
+          <span style="height: 70%; animation-delay: -0.23s"></span>
+          <span style="height: 50%; animation-delay: -0.46s"></span>
+          <span style="height: 100%; animation-delay: -0.69s"></span>
+          <span style="height: 62%; animation-delay: -0.92s"></span>
+          <span style="height: 84%; animation-delay: -1.15s"></span>
+          <span style="height: 36%; animation-delay: -1.38s"></span>
+        </div>
+        <p></p>
+      </div>
+      <script>
+        // Every tower keeps time with the page, so they do not jump when the app takes over.
+        document.getAnimations?.().forEach((animation) => (animation.startTime = 0))
+      </script>
+    </div>
+  </body>
+</html>
