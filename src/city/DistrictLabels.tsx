@@ -4,7 +4,6 @@ import {
   CanvasTexture,
   LinearMipmapLinearFilter,
   PlaneGeometry,
-  SRGBColorSpace,
   Vector3,
   type Group,
   type Mesh,
@@ -19,7 +18,7 @@ import { SECTOR_KINDS } from './sectors.ts'
 /**
  * Folder names painted on the ground along the front edge of each district,
  * like area names on a street map. A sector (a service or package) gets a
- * bigger name in its own color, followed by what it is: "api  SERVICE".
+ * bigger name, followed by what it is: "api  SERVICE".
  *
  * Each name is drawn once onto a small 2D canvas, which becomes the picture
  * (texture) on a flat rectangle. That needs no font files and no downloads.
@@ -28,12 +27,14 @@ import { SECTOR_KINDS } from './sectors.ts'
 
 const MAX_LABELS = 300 // only the biggest folders get a name
 const CANVAS_HEIGHT = 56
-const FONT = `600 42px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`
-const TAG_FONT = `700 22px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`
+const FONT = `750 46px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`
+const TAG_FONT = `750 26px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`
+/** The most important names are drawn with twice the detail, so they are still sharp close up. */
+const SHARP_LABELS = 60
 const TAG_GAP = 16 // canvas pixels between a sector's name and its tag
 const TEXT_PADDING = 6 // canvas pixels left and right of the text
 const SIDE_MARGIN = 0.7 // world units between the district edge and its name
-const MIN_READABLE_PX = 8 // hide names shorter than this on screen
+const MIN_READABLE_PX = 11 // hide names shorter than this on screen
 
 const PLANE = new PlaneGeometry(1, 1)
 
@@ -44,7 +45,6 @@ type Label = {
   width: number
   height: number
   opacity: number
-  color: string
 }
 
 let measureContext: CanvasRenderingContext2D | null = null
@@ -73,27 +73,30 @@ function tagWidth(tag: string): number {
   return TAG_GAP + measureContext.measureText(tag).width
 }
 
-function drawTexture(text: string, textWidth: number, tag = ''): CanvasTexture | null {
+/** White letters on black. The picture only says where the letters are, and the material gives them their color, so their edges stay as bright as the rest. */
+function drawTexture(text: string, textWidth: number, tag: string, detail: number): CanvasTexture | null {
   const canvas = document.createElement('canvas')
-  canvas.width = Math.ceil(textWidth + (tag ? tagWidth(tag) : 0)) + TEXT_PADDING * 2
-  canvas.height = CANVAS_HEIGHT
+  canvas.width = (Math.ceil(textWidth + (tag ? tagWidth(tag) : 0)) + TEXT_PADDING * 2) * detail
+  canvas.height = CANVAS_HEIGHT * detail
   const context = canvas.getContext('2d')
   if (!context) return null
+  context.fillStyle = '#000000'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.scale(detail, detail)
   context.font = FONT
   context.fillStyle = '#ffffff'
   context.textBaseline = 'middle'
   context.fillText(text, TEXT_PADDING, CANVAS_HEIGHT / 2 + 2)
   if (tag) {
     context.font = TAG_FONT
-    context.globalAlpha = 0.72
+    context.globalAlpha = 0.85
     context.fillText(tag, TEXT_PADDING + textWidth + TAG_GAP, CANVAS_HEIGHT / 2 + 8)
   }
 
   const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
   texture.minFilter = LinearMipmapLinearFilter
   // Keeps text sharp when the ground is seen at a shallow angle.
-  texture.anisotropy = 8
+  texture.anisotropy = 16
   return texture
 }
 
@@ -117,7 +120,7 @@ function buildLabels(districts: District[], sectors: Sector[]): Label[] {
     // The tag is left off when there is no room for it.
     let tag = sector ? SECTOR_KINDS[sector.kind].one.toUpperCase() : ''
     if (tag && fitted.width + tagWidth(tag) > roomPixels) tag = ''
-    const texture = drawTexture(fitted.text, fitted.width, tag)
+    const texture = drawTexture(fitted.text, fitted.width, tag, labels.length < SHARP_LABELS ? 2 : 1)
     if (!texture) continue
 
     const width = (fitted.width + (tag ? tagWidth(tag) : 0) + TEXT_PADDING * 2) / pixelsPerUnit
@@ -132,8 +135,7 @@ function buildLabels(districts: District[], sectors: Sector[]): Label[] {
         district.y + SLAB_THICKNESS / 2 + 0.03,
         district.z + district.depth / 2 - stripDepth / 2,
       ],
-      opacity: sector ? 1 : district.level === 1 ? 0.92 : 0.7,
-      color: sector ? sector.color : '#dbe6ff',
+      opacity: sector || district.level === 1 ? 1 : 0.88,
     })
   }
   return labels
@@ -188,8 +190,7 @@ export const DistrictLabels = memo(function DistrictLabels({ districts, sectors 
           scale={[label.width, label.height, 1]}
         >
           <meshBasicMaterial
-            map={label.texture}
-            color={label.color}
+            alphaMap={label.texture}
             transparent
             // Starts invisible. The frame loop above fades it in.
             opacity={0}

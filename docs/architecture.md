@@ -160,4 +160,5 @@ These were judgment calls, easy to change:
 - **An easter-egg venue is a sign, not a statue.** Only the five whose file does the venue's job have a figure and a shop front too.
 - **The easter-egg signs use their own colors.** They have words on them, and the building below keeps the color of its language.
 - **Other people's files are treated as hostile.** A link can open anyone's repo, so no name or text in it may crash the page or hold it up. `tests/hostile.test.ts` tries the worst ones.
+- **No text is smaller than it can be read.** A sign over a landmark hides below 20 pixels, and the most important ones never get smaller than 23. A name on the ground hides below 11 pixels. The smallest letters are 12.5 pixels in the panels and 11 on the map.
 - **Spelling is American** throughout the app and the code.

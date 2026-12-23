@@ -1,9 +1,8 @@
 :root {
-  --bg: #0a0f1c;
-  --panel: rgba(10, 15, 28, 0.82);
+  --panel: rgba(10, 15, 28, 0.92);
   --border: rgba(255, 255, 255, 0.11);
-  --text: #e6ecf7;
-  --dim: #9fb0cc;
+  --text: #f2f5fc;
+  --dim: #bccae2;
   --accent: #4f8ff7;
   --accent-text: #9cc2ff;
   --highlight: #fff3b0;
@@ -14,7 +13,7 @@
   --bar: 42px; /* height of the top bar */
 
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--text);
   background: #10141f; /* the night sky's horizon, the same as the loading screen in index.html */
@@ -156,7 +155,7 @@ input[type='search'] {
 }
 
 input::placeholder {
-  color: #7f8fab;
+  color: #a9b8d2;
 }
 
 :focus-visible {
@@ -207,7 +206,7 @@ input::placeholder {
   flex: none;
   padding: 5px 10px;
   border-color: var(--accent);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--accent-text);
 }
 
@@ -236,7 +235,7 @@ input::placeholder {
 
 .repo-count {
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .caret {
@@ -254,6 +253,9 @@ input::placeholder {
   top: calc(100% + 11px);
   left: -6px;
   width: min(340px, calc(100vw - var(--edge) * 2));
+  max-height: calc(100dvh - var(--bar) - var(--edge) * 2 - 11px);
+  overflow-y: auto;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -267,7 +269,13 @@ input::placeholder {
 
 .top-actions button {
   padding: 5px 10px;
-  font-size: 12px;
+  font-size: 13px;
+}
+
+.pause-mark {
+  display: none;
+  width: 14px;
+  height: 14px;
 }
 
 .repo-form {
@@ -288,7 +296,7 @@ input::placeholder {
 .chip {
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dim);
 }
 
@@ -337,7 +345,7 @@ input::placeholder {
 
 .stars {
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--dim);
 }
@@ -351,12 +359,12 @@ input::placeholder {
 }
 
 .repo-meta {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dim);
 }
 
 .token {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dim);
 }
 
@@ -375,7 +383,7 @@ input::placeholder {
   top: calc(var(--edge) + var(--bar) + 8px);
   right: var(--edge);
   bottom: var(--edge);
-  width: min(280px, calc(100% - var(--edge) * 2));
+  width: min(300px, calc(100% - var(--edge) * 2));
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -448,7 +456,7 @@ input::placeholder {
 }
 
 .search-dir {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--dim);
   /* Long paths are cut at the start, so the nearest folder stays visible. */
   direction: rtl;
@@ -457,7 +465,7 @@ input::placeholder {
 
 .search-size {
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dim);
 }
 
@@ -498,7 +506,7 @@ input::placeholder {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dim);
 }
 
@@ -511,13 +519,13 @@ input::placeholder {
 
 .details h3 {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--dim);
 }
 
 .breadcrumb {
-  font-size: 12px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
@@ -550,7 +558,7 @@ input::placeholder {
 .connections p,
 .connections-note {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .connections-list {
@@ -560,13 +568,17 @@ input::placeholder {
   margin: 0 0 4px;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .connections-list button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  padding-block: 3px;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .language-bar {
@@ -582,7 +594,7 @@ input::placeholder {
 }
 
 .language-list {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dim);
 }
 
@@ -626,7 +638,7 @@ input::placeholder {
 
 .details-actions > * {
   padding: 6px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* ---- Navigation: the minimap and its buttons, bottom right ---- */
@@ -636,7 +648,7 @@ input::placeholder {
   flex: none;
   align-self: flex-end;
   margin-top: auto; /* sits at the bottom of the right column, under the details */
-  width: 190px;
+  width: 226px;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -679,8 +691,8 @@ input::placeholder {
 .minimap {
   flex: none;
   display: block;
-  width: 176px;
-  height: 176px;
+  width: 212px;
+  height: 212px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: #0a0f1c;
@@ -703,7 +715,7 @@ input::placeholder {
 }
 
 .navpad-views button {
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 .navpad-buttons button[aria-pressed='true'],
@@ -714,7 +726,7 @@ input::placeholder {
 
 .navpad-where {
   margin: 0 2px;
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -726,13 +738,13 @@ input::placeholder {
   right: calc(100% + 8px);
   bottom: -1px;
   width: 310px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dim);
 }
 
 /* The details are wider than the map, so the list moves clear of them. */
 .right-column:has(> .details) .navpad:not(.navpad-big) .navpad-help {
-  right: calc(100% + 98px);
+  right: calc(100% + 82px);
 }
 
 /* During the tour the list can reach over the tour's card. */
@@ -794,7 +806,7 @@ input::placeholder {
   padding: 4px 9px;
   border-color: transparent;
   background: none;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -814,7 +826,7 @@ input::placeholder {
 
 /* One line that says what the open part means. */
 .legend-rule {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dim);
 }
 
@@ -859,7 +871,7 @@ input::placeholder {
 /* A line in the legend that explains something but cannot be clicked. */
 .legend-note {
   padding: 3px 7px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--dim);
 }
 
@@ -884,7 +896,7 @@ input::placeholder {
 }
 
 .tour-step {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--dim);
@@ -907,7 +919,7 @@ input::placeholder {
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--control);
-  font-size: 13px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 
@@ -937,7 +949,7 @@ input::placeholder {
 
 .tour-end {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* ---------- Tooltip and loading ---------- */
@@ -955,7 +967,7 @@ input::placeholder {
   border: 1px solid var(--border);
   border-radius: 7px;
   background: rgba(6, 10, 20, 0.94);
-  font-size: 12px;
+  font-size: 13px;
   pointer-events: none;
   overflow-wrap: anywhere;
 }
@@ -1051,10 +1063,6 @@ input::placeholder {
 
 /* The details become a sheet at the bottom. Keep in step with NARROW in App.tsx. */
 @media (max-width: 760px) {
-  .top-actions .pause {
-    display: none;
-  }
-
   .repo-change {
     padding: 5px 7px;
   }
@@ -1076,7 +1084,7 @@ input::placeholder {
     visibility: hidden;
   }
 
-  /* No room for a map on a phone. One finger moves, two fingers zoom and turn. */
+  /* No room for a map on a phone. One finger turns, two fingers zoom and slide. */
   .navpad {
     display: none;
   }
@@ -1110,13 +1118,41 @@ input::placeholder {
   }
 }
 
-/* A narrow window on a computer, or a small tablet. There is room for the animation button and,
-   while no details are open, for the map in its corner beside the legend. */
-@media (min-width: 600px) and (max-width: 760px) {
+/* No room in the bar for the animation button, so it is a small one below the bar. */
+@media (max-width: 599px) {
   .top-actions .pause {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: var(--panel);
+  }
+
+  .pause-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .pause-mark {
     display: block;
   }
 
+  /* The lists that open from the bar go over that button. */
+  .top-bar .popover {
+    z-index: 1;
+  }
+}
+
+/* A narrow window on a computer, or a small tablet. While no details are open, most of these
+   have room for the map in its corner beside the legend. */
+@media (min-width: 600px) and (max-width: 760px) {
   .search {
     min-width: 120px;
   }
@@ -1126,7 +1162,8 @@ input::placeholder {
   }
 }
 
-@media (min-width: 600px) and (max-width: 760px) and (min-height: 600px) {
+/* From this width up, the legend's whole row still fits beside the map, with "Show all" at its end. */
+@media (min-width: 670px) and (max-width: 760px) and (min-height: 600px) {
   .right-column:not(:has(> .details)) {
     left: auto;
     bottom: var(--edge);
@@ -1139,7 +1176,7 @@ input::placeholder {
 
   /* The large map does not fit here. */
   .navpad-big {
-    --big-map: 176px;
+    --big-map: 212px;
   }
 
   .navpad-size {
@@ -1147,19 +1184,33 @@ input::placeholder {
   }
 
   .app:not(:has(.details)) .legend {
-    right: calc(var(--edge) * 2 + 190px);
+    right: calc(var(--edge) * 2 + 226px);
   }
 }
 
 /* A phone held upright. The search box needs the room more than the tour button does. */
 @media (max-width: 480px) {
+  /* The list of results is wider than the box, so it is as wide as the bar. */
+  .search {
+    position: static;
+  }
+
+  .search-results {
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    width: auto;
+    min-width: 0;
+  }
+
   /* With "Show all" at the end, the row still fits. */
   .legend-tabs {
     gap: 0;
   }
 
   .legend-tab {
-    padding: 4px 6px;
+    padding: 4px;
+    font-size: 12.5px;
   }
 
   .tour-invite {
@@ -1318,7 +1369,7 @@ input::placeholder {
   transform: translateX(-50%);
   margin: 0;
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: 14px;
   pointer-events: none;
   z-index: 5;
 }

@@ -22,7 +22,7 @@ import { districtAt, EDGE_MARGIN } from '../city/navigation.ts'
  */
 
 // The minimap's size on the page, normally and enlarged. Keep in step with index.css.
-const MAP_PX = 176
+const MAP_PX = 212
 const BIG_MAP_PX = 440
 /** Folders narrower than this on the map are too small to aim at: a click goes to the folder around them. */
 const SMALLEST_PLACE_PX = 9
@@ -30,6 +30,8 @@ const SMALLEST_PLACE_PX = 9
 const DRAG_SLOP_PX = 4
 /** The map shows a little more than the city, to match how far the camera may wander. */
 const MAP_SPAN = 1 + EDGE_MARGIN * 2
+/** A name that is too long for its section is written smaller, but never smaller than this. */
+const SMALLEST_NAME_PX = 11
 const TURN_STEP = Math.PI / 4
 const ZOOM_STEP = 0.6
 
@@ -102,8 +104,8 @@ function drawCity(layout: CityLayout, pixels: number, ratio: number): { picture:
     context.fillStyle = district.level === 0 ? '#101828' : '#1d2940'
     context.fillRect(at(district.x - district.width / 2), at(district.z - district.depth / 2), district.width * scale, district.depth * scale)
   }
-  // Every file is a dot in its language's color, so the map looks like the city does.
-  context.globalAlpha = 0.8
+  // Every file is a dot in its language's color, so the map looks like the city does. Not too bright, or the names get lost among them.
+  context.globalAlpha = 0.5
   for (const building of layout.buildings) {
     context.fillStyle = building.language.color
     const width = Math.max(building.width * scale, 1)
@@ -124,34 +126,44 @@ function drawCity(layout: CityLayout, pixels: number, ratio: number): { picture:
   // Its name on a dark plate in the middle of each section, wherever a readable one fits.
   context.textBaseline = 'middle'
   context.textAlign = 'center'
-  for (const { name, district, isSector, inner } of sections) {
-    const fontPx = (inner ? 10 : 11.5) * ratio
+  const cut = new Set<string>()
+  for (const { name, district, inner } of sections) {
+    let fontPx = (inner ? 11.5 : 13) * ratio
     const padX = (inner ? 3 : 4) * ratio
     const plateHeight = fontPx + (inner ? 3 : 5) * ratio
-    context.font = `${isSector ? 700 : 500} ${fontPx}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`
+    const setFont = () => (context.font = `${inner ? 600 : 700} ${fontPx}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`)
+    setFont()
     // A folder's name must sit well inside it, or the map turns into a wall of labels.
     const room = district.width * scale - (inner ? 8 : 2) * ratio
     if (inner && district.depth * scale < plateHeight * 2) continue
     if (district.depth * scale < plateHeight) continue
-    // Shorten with "…" until it fits. Fewer than three letters is not worth writing.
+    // A whole name in slightly smaller letters says more than half a name in large ones.
+    while (fontPx > SMALLEST_NAME_PX * ratio && context.measureText(name).width + padX * 2 > room) {
+      fontPx -= 0.5 * ratio
+      setFont()
+    }
+    // If it still does not fit, shorten it with "…". Fewer than three letters is not worth writing.
     let text = name
     while (text.length > 3 && context.measureText(text).width + padX * 2 > room) text = `${text.slice(0, text.endsWith('…') ? -2 : -1)}…`
     const width = context.measureText(text).width + padX * 2
     if (width > room || (text !== name && text.length < 4)) continue
     // Twenty folders cut down to "temp…" say nothing: a folder inside a section gets its whole name or none.
     if (inner && text !== name) continue
+    // Nor do five packages that are all called "react…". Only the biggest one keeps that name.
+    if (text !== name && cut.has(text)) continue
 
     const x = at(district.x)
     const y = at(district.z)
     const box: Plate['box'] = [x - width / 2, y - plateHeight / 2, x + width / 2, y + plateHeight / 2]
     if (plates.some(({ box: other }) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) continue
     plates.push({ box, district })
+    if (text !== name) cut.add(text)
 
-    context.fillStyle = inner ? 'rgba(8, 12, 22, 0.6)' : 'rgba(8, 12, 22, 0.78)'
+    context.fillStyle = inner ? 'rgba(8, 12, 22, 0.82)' : 'rgba(8, 12, 22, 0.92)'
     context.beginPath()
     context.roundRect(box[0], box[1], width, plateHeight, 3 * ratio)
     context.fill()
-    context.fillStyle = isSector ? '#ffffff' : inner ? '#aebbd4' : '#c3d0e8'
+    context.fillStyle = inner ? '#d5dff2' : '#ffffff'
     context.fillText(text, x, y + 0.5 * ratio)
   }
   return { picture: canvas, plates }

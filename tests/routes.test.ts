@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildCity } from '../src/city/buildCity.ts'
 import { MAX_FOCUS_TRIPS, MAX_ROAD_VEHICLES, planFleet } from '../src/city/fleet.ts'
-import type { Building } from '../src/city/layout.ts'
+import { LABEL_GAP, type Building } from '../src/city/layout.ts'
 import { BEND, buildRoadNetwork, createRouter, FACING_REACH, facingOnRoute, pointOnRoute, roundRoute, type Route } from '../src/city/routes.ts'
 import { loopLength, pointOnLoop } from '../src/city/streets.ts'
 import { sampleRepo } from '../src/data/sampleRepo.ts'
@@ -47,13 +47,15 @@ describe('the road network', () => {
   })
 
   it('only joins loops that really run side by side', () => {
+    // The front edge of a folder is the deepest one, because its name is written there.
+    const deepestEdge = Math.max(...layout.districts.map((district) => district.labelHeight)) + LABEL_GAP * 2
     for (const plot of plots) {
       if (network.parentOf(plot) === -1) continue
       for (const link of [...network.across(plot), ...network.up(plot)]) {
         const a = pointOnLoop(network.loopOf(plot), link.exit)
         const b = pointOnLoop(network.loopOf(link.to), link.enter)
         // A change of loop is a short hop across a street or a folder's edge, never a jump across the city.
-        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(layout.avenue * 2 + 4)
+        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(layout.avenue + deepestEdge)
       }
     }
   })

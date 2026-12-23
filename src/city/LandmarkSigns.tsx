@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, LinearFilter, SRGBColorSpace, Vector3, type Group, type PerspectiveCamera, type Sprite } from 'three'
+import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace, Vector3, type Group, type PerspectiveCamera, type Sprite } from 'three'
 import { cityTime, frameStep, isStill, RISE_SECONDS } from './cityClock.ts'
 import { isHidden, type CityFilter } from './filter.ts'
 import { LANDMARK_KINDS } from './landmarks.ts'
@@ -23,15 +23,15 @@ import { stationsOf, type Track } from './rail.ts'
  */
 
 const CANVAS_HEIGHT = 64
-const FONT = `600 34px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
-const PADDING = 20 // canvas pixels left and right of the name
+const FONT = `700 38px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`
+const PADDING = 18 // canvas pixels left and right of the name
 /** A sign is never drawn smaller than this on screen, so it can always be read. */
-const MIN_PX = 13
+const MIN_PX = 23
 /** Nor bigger than this. */
-const MAX_PX = 26
+const MAX_PX = 32
 /** In a big repo only the landmarks at the top of the repo keep that promise. The rest hide when too small to read. */
 const ALWAYS_READABLE_UP_TO = 40
-const HIDE_BELOW_PX = 8
+const HIDE_BELOW_PX = 20
 const MOST_SIGNS = 400
 
 type Sign = {
@@ -55,7 +55,7 @@ function drawSign(text: string): { texture: CanvasTexture; aspect: number } | nu
   canvas.height = CANVAS_HEIGHT
   // Setting the size clears the canvas and its settings, so the font is set again.
   context.font = FONT
-  context.fillStyle = 'rgba(9, 13, 22, 0.86)'
+  context.fillStyle = 'rgba(9, 13, 22, 0.94)'
   context.strokeStyle = 'rgba(223, 231, 247, 0.9)'
   context.lineWidth = 3
   context.beginPath()
@@ -68,8 +68,8 @@ function drawSign(text: string): { texture: CanvasTexture; aspect: number } | nu
 
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
-  texture.minFilter = LinearFilter
-  texture.generateMipmaps = false
+  // The picture is much larger than the sign on the screen. Smaller copies of it keep the letters clean.
+  texture.minFilter = LinearMipmapLinearFilter
   return { texture, aspect: width / CANVAS_HEIGHT }
 }
 

@@ -32,8 +32,12 @@ export function TopActions({ animate, onToggleAnimate, offerTour, touring, onSta
         {offerTour && <span className="tour-invite">Start the </span>}
         <span className="tour-word">{offerTour ? 'tour' : 'Tour'}</span>
       </button>
+      {/* A phone has no room for the words, so it shows only the mark (see index.css). */}
       <button type="button" className="pause" title={animate ? 'Stop all movement. This also uses less battery power.' : 'Start all movement again'} onClick={onToggleAnimate}>
-        {animate ? 'Stop animation' : 'Start animation'}
+        <span className="pause-word">{animate ? 'Stop animation' : 'Start animation'}</span>
+        <svg className="pause-mark" viewBox="0 0 14 14" aria-hidden="true">
+          <path d={animate ? 'M3 2 H6 V12 H3 Z M8 2 H11 V12 H8 Z' : 'M4 2 L12 7 L4 12 Z'} fill="currentColor" />
+        </svg>
       </button>
     </div>
   )

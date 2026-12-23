@@ -127,8 +127,8 @@ const CONFIG_HEIGHT = 1.0 // a control box is a low cabinet, whatever is in the 
 function labelHeightFor(node: HierarchyNode<CityNode>, files: number, isSector: boolean): number {
   if (node.depth === 0 || node.data.kind !== 'dir') return 0
   if (files < LABEL_MIN_FILES && !isSector) return 0
-  const height = Math.min(Math.max(Math.sqrt(files) * LOT_SIZE * 0.12, 1.3), 48)
-  return isSector ? Math.max(height * SECTOR_LABEL_SCALE, 2.4) : height
+  const height = Math.min(Math.max(Math.sqrt(files) * LOT_SIZE * 0.145, 1.5), 56)
+  return isSector ? Math.max(height * SECTOR_LABEL_SCALE, 2.6) : height
 }
 
 /** Avenues between top-level districts get wider as the city grows, so they stay visible from far away. */
