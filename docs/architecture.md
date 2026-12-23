@@ -124,6 +124,7 @@ src/
 
 scripts/fetch-showcase.ts   Downloads the preloaded repos and reads their imports (npm run showcase)
 public/showcase/            The preloaded repo snapshots
+public/share.jpg            The picture that chat apps and social sites show with a link to the app
 tests/                      Unit tests for the non-visual logic
 ```
 
