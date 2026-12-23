@@ -73,3 +73,7 @@ Then open http://localhost:5173.
 Built with [React](https://react.dev), [Three.js](https://threejs.org), [React Three Fiber](https://github.com/pmndrs/react-three-fiber), [drei](https://github.com/pmndrs/drei) and [d3-hierarchy](https://github.com/d3/d3-hierarchy).
 
 The preloaded cities show the file lists of [Flask](https://github.com/pallets/flask), [Vite](https://github.com/vitejs/vite) and [React](https://github.com/react/react). Some easter eggs are small tributes to symbols that developers know, such as the Docker whale, the Go gopher (designed by Renee French) and Claude. The names and symbols belong to their owners, and this project is not connected with them.
+
+## License
+
+[MIT](LICENSE). You can use, change and share the code, also in your own projects, if you keep the license text with it.

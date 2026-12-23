@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Paste a GitHub repo and fly through it as a 3D city at night.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18"
