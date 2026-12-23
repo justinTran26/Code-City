@@ -11,8 +11,10 @@ export type JsPackage = {
   dir: string // its folder. "" is the top of the repo
   /** What `import 'name'` may open, as written in package.json, best first: "./dist/index.js". */
   entry: string[]
-  /** The same for `import 'name/part'`, by part: "./client" or "./features/*". */
+  /** The same for `import 'name/part'`, by part: "./client". */
   parts: Map<string, string[]>
+  /** The same for the parts with a "*" in them: "./features/*". */
+  patterns: [part: string, targets: string[]][]
 }
 
 const SKIPPED_FOLDERS = new Set(['node_modules', 'bower_components', 'vendor', 'third_party', 'dist', 'build'])
@@ -34,6 +36,9 @@ function conditionRank(condition: string): number {
 
 /** Real ones are two or three conditions deep. Anything far deeper is there to break a program. */
 const DEEPEST_EXPORTS = 20
+/** The same goes for the number of files behind one name, and the number of names with a "*". Each import has to try them all. */
+const MOST_TARGETS = 20
+const MOST_PATTERNS = 200
 
 /** Every file named anywhere inside an "exports" value, which may be nested by condition, best first. */
 function filesIn(value: unknown): string[] {
@@ -45,7 +50,7 @@ function filesIn(value: unknown): string[] {
     else if (typeof each === 'object' && each !== null) for (const [condition, item] of Object.entries(each)) visit(item, Math.max(rank, conditionRank(condition)), depth + 1)
   }
   visit(value, 0, 0)
-  return found.sort((a, b) => a.rank - b.rank).map(({ file }) => file)
+  return found.sort((a, b) => a.rank - b.rank).slice(0, MOST_TARGETS).map(({ file }) => file)
 }
 
 /** Null when the text is not valid JSON or gives no name: many package.json files only say {"type": "module"}. */
@@ -61,16 +66,18 @@ export function readPackageJson(dir: string, text: string): (JsPackage & { name:
   if (typeof name !== 'string' || name === '') return null
 
   const parts = new Map<string, string[]>()
+  const patterns: JsPackage['patterns'] = []
   let fromExports: string[] = []
   const isByPart = typeof exports === 'object' && exports !== null && !Array.isArray(exports) && Object.keys(exports).some((key) => key.startsWith('.'))
   if (isByPart) {
     for (const [part, value] of Object.entries(exports as Record<string, unknown>)) {
       if (part === '.') fromExports = filesIn(value)
-      else parts.set(part, filesIn(value))
+      else if (!part.includes('*')) parts.set(part, filesIn(value))
+      else if (patterns.length < MOST_PATTERNS) patterns.push([part, filesIn(value)])
     }
   } else fromExports = filesIn(exports)
   const entry = [...filesIn(source), ...fromExports, ...filesIn(module), ...filesIn(main), ...filesIn(types)]
-  return { name, dir, entry, parts }
+  return { name, dir, entry, parts, patterns }
 }
 
 /** The module path in a go.mod file: "module example.com/shop/pay". */

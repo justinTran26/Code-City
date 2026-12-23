@@ -51,15 +51,30 @@ export function importLanguageOf(path: string): ImportLanguage | null {
 const JS_PATTERNS = [
   // import 'y'
   /\bimport\s*['"]([^'"\n]+)['"]/g,
-  // require('y') and import('y')
-  /\b(?:require|import)\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g,
+  // require('y') and import('y'), also with a note to the bundler: import(/* webpackChunkName: "y" */ './y')
+  /\b(?:require|import)\s*\(\s*(?:\/\*[^*]*\*\/\s*)*['"]([^'"\n]+)['"]\s*\)/g,
 ]
 
-const CSS_PATTERNS = [/@(?:import|use|forward)\s+(?:url\(\s*)?['"]([^'"\n]+)['"]/g, /@import\s+url\(\s*([^'")\s]+)\s*\)/g]
+const CSS_PATTERNS = [
+  // @use 'y', @import url('y'), and in Less @import (reference) 'y'
+  /@(?:import|use|forward)\s+(?:\([^()\n]*\)\s*)?(?:url\(\s*)?['"]([^'"\n]+)['"]/g,
+  /@import\s+url\(\s*([^'")\s]+)\s*\)/g,
+]
+/** Sass can import a list: @import 'x', 'y'. This is each name after the first one. */
+const CSS_LIST = /\s*,\s*['"]([^'"\n]+)['"]/y
 
 function matches(text: string, patterns: RegExp[]): string[] {
   const found: string[] = []
   for (const pattern of patterns) for (const match of text.matchAll(pattern)) found.push(match[1])
+  return found
+}
+
+function cssImports(text: string): string[] {
+  const found = matches(text, CSS_PATTERNS)
+  for (const first of text.matchAll(/@import\s+['"][^'"\n]+['"]/g)) {
+    CSS_LIST.lastIndex = first.index + first[0].length
+    for (let next = CSS_LIST.exec(text); next; next = CSS_LIST.exec(text)) found.push(next[1])
+  }
   return found
 }
 
@@ -71,7 +86,8 @@ function jsImports(text: string): string[] {
   const found: string[] = []
   const start = /\b(?:import|export)\b/g
   // What can follow: the file's name, a comment, or something that says this was not that kind of import after all.
-  const next = /\bfrom\s*['"]([^'"\n]+)['"]|\/\/[^\n]*|\/\*|['"`;()]/g
+  // The end of a pattern such as "packages/*" does not open a comment.
+  const next = /\bfrom\s*['"]([^'"\n]+)['"]|\/\/[^\n]*|(?<![\w*.])\/\*|['"`;()]/g
   while (start.test(text)) {
     next.lastIndex = start.lastIndex
     for (let token = next.exec(text); token; token = next.exec(text)) {
@@ -105,7 +121,7 @@ function pythonImports(text: string): string[] {
     .replace(/#[^\n]*/g, '')
     .replace(/\\\n/g, ' ')
     .replace(/\(([^()]*)\)/g, (_, inside: string) => inside.replaceAll('\n', ' '))
-  for (const line of joined.split('\n')) {
+  for (const line of joined.split(/[\n;]/)) {
     const from = /^\s*from\s+([\w.]+)\s+import\s+(.+)$/.exec(line)
     if (from) {
       const base = from[1]
@@ -151,7 +167,7 @@ export function extractImports(path: string, text: string): string[] {
   const lines = text.replaceAll('\r\n', '\n')
   let found: string[]
   if (language === 'js') found = [...jsImports(lines), ...matches(lines, JS_PATTERNS)]
-  else if (language === 'css') found = matches(lines, CSS_PATTERNS)
+  else if (language === 'css') found = cssImports(lines)
   else if (language === 'python') found = pythonImports(lines)
   else found = goImports(lines)
   return [...new Set(found)]

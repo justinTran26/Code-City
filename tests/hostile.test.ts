@@ -49,6 +49,30 @@ describe('texts made to freeze the page', () => {
     expect(timed(() => countTodos(path, text))).toBeLessThan(1000)
   })
 
+  // Following an import takes work too, and here every import is a different one.
+  const many = (count: number, each: (index: number) => string) => Array.from({ length: count }, (_, index) => each(index)).join('\n')
+  const deep = (folders: number) => 'f/'.repeat(folders)
+  const repos: [what: string, repo: Record<string, string>][] = [
+    [
+      'a package that names thousands of files, none of them there',
+      { 'package.json': JSON.stringify({ name: 'p', exports: Array.from({ length: 4000 }, (_, index) => `./${index}`) }), 'a.js': many(4000, (index) => `import"p?${index}"`) },
+    ],
+    [
+      'a package with thousands of patterns',
+      {
+        'package.json': JSON.stringify({ name: 'p', exports: Object.fromEntries(Array.from({ length: 8000 }, (_, index) => [`./${index}/*`, './x.js'])) }),
+        'a.js': many(8000, (index) => `import"p/none${index}"`),
+      },
+    ],
+    ['imports from the source folder, in a file hundreds of folders deep', { [`${deep(400)}a.js`]: many(2000, (index) => `import"@/x${index}"`) }],
+    ['Python imports in a file hundreds of folders deep', { [`${deep(400)}a.py`]: many(2000, (index) => `import x${index}`) }],
+  ]
+  it.each(repos)('%s', (_, repo) => {
+    const files = Object.entries(repo).map(([path, text]): FileEntry => [path, text.length])
+    // Without a limit on how far to look, each of these takes from seconds to minutes.
+    expect(timed(() => findImports(files, new Map(Object.values(repo).entries())))).toBeLessThan(2000)
+  })
+
   it('a file name with a long number', () => {
     expect(timed(() => copiedFrom(`final${'1'.repeat(200)}x.txt`, new Set()))).toBeLessThan(50)
     expect(copiedFrom('final_v2.js', new Set())).toBe('')

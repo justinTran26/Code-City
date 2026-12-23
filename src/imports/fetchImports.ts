@@ -15,8 +15,8 @@ import { findImports, manifestFiles, readableFiles, starterFiles } from './impor
  * they are left alone when some source files cannot be read anyway.
  */
 export const BROWSER_READ_LIMIT = 300
-export const MANIFEST_READ_LIMIT = 100
-export const STARTER_READ_LIMIT = 200
+const MANIFEST_READ_LIMIT = 100
+const STARTER_READ_LIMIT = 200
 const AT_ONCE = 8
 /** If this many files in a row fail, GitHub is unreachable or refusing: stop asking. */
 const GIVE_UP_AFTER = 12

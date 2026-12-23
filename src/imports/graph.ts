@@ -32,7 +32,7 @@ export type Trip = { from: number; to: number; vehicle: Vehicle }
 const PRODUCT_KINDS: ReadonlySet<FileKind> = new Set(['code', 'util', 'style'])
 
 /** A file counts as a hub when it is among this many most-imported files... */
-export const HUB_COUNT = 10
+const HUB_COUNT = 10
 /** ...and at least this many files import it. */
 export const HUB_MIN_IMPORTERS = 5
 

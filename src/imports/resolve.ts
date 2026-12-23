@@ -34,6 +34,8 @@ const PYTHON_BUILT_IN = new Set(
   ).split(' '),
 )
 const CSS_EXTENSIONS = ['.css', '.scss', '.sass', '.less']
+/** How many folders above a file are searched for what it imports. Real ones are not this deep: such a path is there to hold the page up. */
+const MOST_FOLDERS_UP = 30
 
 /** "a/b/../c/./d" -> "a/c/d". Null when it climbs out of the repo. */
 function normalize(path: string): string | null {
@@ -53,8 +55,19 @@ function dirOf(path: string): string {
   return slash === -1 ? '' : path.slice(0, slash)
 }
 
+function nameOf(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1)
+}
+
 function join(dir: string, rest: string): string {
   return dir && rest ? `${dir}/${rest}` : dir || rest
+}
+
+/** The folder of a file, then every folder above it, up to the top of the repo (""). */
+function foldersAbove(path: string): string[] {
+  const found = [dirOf(path)]
+  while (found[found.length - 1] !== '' && found.length < MOST_FOLDERS_UP) found.push(dirOf(found[found.length - 1]))
+  return found
 }
 
 export type Resolver = (fromPath: string, specifier: string) => string | null
@@ -65,19 +78,22 @@ export type Resolver = (fromPath: string, specifier: string) => string | null
  */
 export function createResolver(paths: readonly string[], manifests: ReadonlyMap<string, string> = new Map()): Resolver {
   const files = new Set(paths)
-  const dirs = new Set<string>()
+  // The names of the files in each folder. Looking here for "Button.ts", "Button.tsx" and so on is much quicker than trying each full path.
+  const namesByFolder = new Map<string, Set<string>>()
   // Folders that hold Go files, and the first ordinary file in each, which stands for the whole package.
   const goPackages = new Map<string, string>()
 
   for (const path of paths) {
-    for (let dir = dirOf(path); dir !== '' && !dirs.has(dir); dir = dirOf(dir)) dirs.add(dir)
-    const name = path.slice(path.lastIndexOf('/') + 1)
+    const name = nameOf(path)
     const dir = dirOf(path)
+    const names = namesByFolder.get(dir)
+    if (names) names.add(name)
+    else namesByFolder.set(dir, new Set([name]))
     if (name.endsWith('.go') && !name.endsWith('_test.go')) {
       const folder = dir.slice(dir.lastIndexOf('/') + 1)
       const current = goPackages.get(dir)
       // The file named after its folder speaks for the package. Failing that, the first by name.
-      if (!current || name === `${folder}.go` || (current.slice(current.lastIndexOf('/') + 1) !== `${folder}.go` && path < current)) {
+      if (!current || name === `${folder}.go` || (nameOf(current) !== `${folder}.go` && path < current)) {
         goPackages.set(dir, path)
       }
     }
@@ -87,7 +103,9 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
   const jsPackages = new Map<string, JsPackage | null>()
   const isStandIn = (dir: string) => dir.split('/').some((part) => STAND_IN_FOLDERS.has(part.toLowerCase()))
   const goModules: { name: string; dir: string }[] = []
-  for (const [path, text] of manifests) {
+  // The stand-ins last, so that two of them with one name do not hide the real one.
+  const inOrder = [...manifests].sort(([a], [b]) => Number(isStandIn(dirOf(a))) - Number(isStandIn(dirOf(b))))
+  for (const [path, text] of inOrder) {
     const dir = dirOf(path)
     if (path.endsWith('go.mod')) {
       const name = readGoMod(text)
@@ -97,11 +115,9 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
     const found = readPackageJson(dir, text)
     if (!found) continue
     const known = jsPackages.get(found.name)
-    if (known && isStandIn(known.dir) !== isStandIn(dir)) {
-      if (isStandIn(known.dir)) jsPackages.set(found.name, found)
-    }
+    if (known && isStandIn(dir) && !isStandIn(known.dir)) continue
     // Two alike with one name: we cannot tell which is meant, so neither is.
-    else jsPackages.set(found.name, jsPackages.has(found.name) ? null : found)
+    jsPackages.set(found.name, jsPackages.has(found.name) ? null : found)
   }
   // The longest name first, so a module inside another module wins.
   goModules.sort((a, b) => b.name.length - a.name.length)
@@ -109,20 +125,26 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
   /** A JavaScript path with no extension tried as a file, then as a folder with an index. */
   function jsFile(base: string | null): string | null {
     if (base === null) return null
-    if (files.has(base)) return base
-    for (const [written, real] of Object.entries(JS_SWAPS)) {
-      if (!base.endsWith(written)) continue
-      for (const extension of real) if (files.has(base.slice(0, -written.length) + extension)) return base.slice(0, -written.length) + extension
+    const beside = namesByFolder.get(dirOf(base))
+    if (beside) {
+      const name = nameOf(base)
+      if (beside.has(name)) return base
+      for (const [written, real] of Object.entries(JS_SWAPS)) {
+        if (!name.endsWith(written)) continue
+        for (const extension of real) if (beside.has(name.slice(0, -written.length) + extension)) return base.slice(0, -written.length) + extension
+      }
+      for (const extension of JS_EXTENSIONS) if (beside.has(name + extension)) return base + extension
     }
-    for (const extension of JS_EXTENSIONS) if (files.has(base + extension)) return base + extension
-    if (dirs.has(base)) for (const extension of JS_EXTENSIONS) if (files.has(`${base}/index${extension}`)) return `${base}/index${extension}`
+    const inside = namesByFolder.get(base)
+    if (inside) for (const extension of JS_EXTENSIONS) if (inside.has(`index${extension}`)) return join(base, `index${extension}`)
     return null
   }
 
   /**
    * The source of a file that package.json names. It mostly names a built file
    * ("./dist/node/index.js") that is not in the repo, so look for what it is
-   * built from ("src/node/index.ts") first.
+   * built from first: "src/node/index.ts", then "node/index.ts". But a file
+   * that is in the repo comes before one that only has a similar name.
    */
   function jsSource(dir: string, target: string): string | null {
     const path = normalize(target)
@@ -132,7 +154,7 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
     if (parts.length > 1 && BUILT_FOLDERS.has(parts[0])) {
       const rest = bare(parts.slice(1).join('/'))
       const deeper = parts.length > 2 && BUILT_FOLDERS.has(parts[1]) ? bare(parts.slice(2).join('/')) : null
-      for (const each of deeper === null ? [`src/${rest}`, rest] : [`src/${rest}`, `src/${deeper}`, deeper]) {
+      for (const each of deeper === null ? [`src/${rest}`, path, rest] : [`src/${rest}`, `src/${deeper}`, path, deeper]) {
         const found = jsFile(join(dir, each))
         if (found) return found
       }
@@ -141,12 +163,11 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
   }
 
   /** The files package.json gives for "name/rest", with any "*" filled in. */
-  function targetsOf(parts: JsPackage['parts'], rest: string): string[] {
+  function targetsOf({ parts, patterns }: JsPackage, rest: string): string[] {
     const exact = parts.get(`./${rest}`)
     if (exact) return exact
-    for (const [part, targets] of parts) {
+    for (const [part, targets] of patterns) {
       const star = part.indexOf('*')
-      if (star === -1) continue
       const before = part.slice(2, star)
       const after = part.slice(star + 1)
       if (rest.length < before.length + after.length || !rest.startsWith(before) || !rest.endsWith(after)) continue
@@ -156,8 +177,9 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
     return []
   }
 
-  function jsPackageFile({ dir, entry, parts }: JsPackage, rest: string): string | null {
-    for (const target of rest ? targetsOf(parts, rest) : entry) {
+  function jsPackageFile(found: JsPackage, rest: string): string | null {
+    const { dir, entry } = found
+    for (const target of rest ? targetsOf(found, rest) : entry) {
       const found = jsSource(dir, target)
       if (found) return found
     }
@@ -176,11 +198,11 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
     // "@/x" and "~/x" mean "from this project's source folder": try every folder above the file.
     if (clean.startsWith('@/') || clean.startsWith('~/')) {
       const rest = clean.slice(2)
-      for (let dir = dirOf(from); ; dir = dirOf(dir)) {
+      for (const dir of foldersAbove(from)) {
         const found = jsFile(join(dir, `src/${rest}`)) ?? jsFile(join(dir, rest))
         if (found) return found
-        if (dir === '') return null
       }
+      return null
     }
     // A package that lives in this repo: "react-dom/client", "@scope/name".
     const parts = clean.split('/')
@@ -190,11 +212,25 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
   }
 
   function pythonModule(root: string, dotted: string): string | null {
-    const base = join(root, dotted.split('.').join('/'))
-    if (files.has(`${base}.py`)) return `${base}.py`
-    if (files.has(`${base}/__init__.py`)) return `${base}/__init__.py`
-    if (files.has(`${base}.pyi`)) return `${base}.pyi`
+    const base = join(root, dotted.replaceAll('.', '/'))
+    const beside = namesByFolder.get(dirOf(base))
+    const name = nameOf(base)
+    if (beside?.has(`${name}.py`)) return `${base}.py`
+    if (namesByFolder.get(base)?.has('__init__.py')) return `${base}/__init__.py`
+    if (beside?.has(`${name}.pyi`)) return `${base}.pyi`
     return null
+  }
+
+  /** The folders where Python looks for what a file imports. The last answer is kept, because one file imports many things. */
+  let searched = { from: '', folders: [] as string[] }
+  function pythonFolders(from: string): string[] {
+    if (searched.from !== from) {
+      // They start one above the file that is not itself a package. Inside a package, "import helpers"
+      // does not find the helpers.py next to the file. Only "from . import" does.
+      const isPackage = (names?: Set<string>) => names !== undefined && (names.has('__init__.py') || names.has('__init__.pyi'))
+      searched = { from, folders: foldersAbove(from).filter((dir) => !isPackage(namesByFolder.get(dir))) }
+    }
+    return searched.folders
   }
 
   function pythonPath(from: string, dotted: string): string | null {
@@ -211,14 +247,11 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
       return pythonModule(dir, rest)
     }
     if (rest === '' || PYTHON_BUILT_IN.has(rest.split('.')[0])) return null
-    // An absolute import starts at a folder Python searches: one above the file that is not itself a package.
-    // Inside a package, "import helpers" does not find the helpers.py next to the file. Only "from . import" does.
-    const isPackage = (dir: string) => files.has(join(dir, '__init__.py')) || files.has(join(dir, '__init__.pyi'))
-    for (let dir = dirOf(from); ; dir = dirOf(dir)) {
-      const found = isPackage(dir) ? null : (pythonModule(dir, rest) ?? pythonModule(join(dir, 'src'), rest))
+    for (const dir of pythonFolders(from)) {
+      const found = pythonModule(dir, rest) ?? pythonModule(join(dir, 'src'), rest)
       if (found) return found
-      if (dir === '') return null
     }
+    return null
   }
 
   /** "a.b|c" is "from a.b import c": the module a.b.c if there is one, otherwise a.b itself. */
@@ -241,10 +274,11 @@ export function createResolver(paths: readonly string[], manifests: ReadonlyMap<
     const base = normalize(specifier.startsWith('/') ? specifier : join(dirOf(from), specifier))
     if (base === null) return null
     if (files.has(base)) return base
-    const partial = join(dirOf(base), `_${base.slice(base.lastIndexOf('/') + 1)}`)
-    for (const extension of CSS_EXTENSIONS) {
-      if (files.has(base + extension)) return base + extension
-      if (files.has(partial + extension)) return partial + extension
+    // Sass: "mixins" can be _mixins.scss, or a folder with an _index.scss.
+    const partial = join(dirOf(base), `_${nameOf(base)}`)
+    if (files.has(partial)) return partial
+    for (const each of [base, partial, join(base, 'index'), join(base, '_index')]) {
+      for (const extension of CSS_EXTENSIONS) if (files.has(each + extension)) return each + extension
     }
     return null
   }

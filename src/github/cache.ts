@@ -7,9 +7,9 @@ import type { RepoRef } from './parseRepoUrl.ts'
  * blocked (private browsing) or full.
  */
 
-// Raise the number when saved copies are no longer right. v4: files that a web page or a script starts are not dead code, and gaps in the reading are known.
-const REPO_PREFIX = 'codebase-city:repo:v4:'
-const OLD_PREFIXES = ['codebase-city:repo:v1:', 'codebase-city:repo:v2:', 'codebase-city:repo:v3:']
+// Raise the number when saved copies are no longer right. v5: more kinds of imports are found, and fewer files are taken for dead code.
+const REPO_PREFIX = 'codebase-city:repo:v5:'
+const OLD_PREFIXES = ['codebase-city:repo:v1:', 'codebase-city:repo:v2:', 'codebase-city:repo:v3:', 'codebase-city:repo:v4:']
 const TOKEN_KEY = 'codebase-city:token'
 
 /** Cached repos newer than this are used without asking GitHub again. */

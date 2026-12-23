@@ -10,14 +10,16 @@
  *   - its name or its folder says that a tool or a framework finds it on its own:
  *     index, main, cli, *.config, *.d.ts, pages/, routes/, migrations/...
  *   - its text says that it is a program: a "#!" line, or Python's __main__ check
- *   - any other source file mentions its name in quotes, because that can be a
- *     dynamic import, a worker, or an import that the app could not follow
+ *   - any other source file mentions its name in quotes or in an import,
+ *     because that can be a dynamic import, a worker, or an import that the app
+ *     could not follow
  *   - any other kind of file contains its name at all: a web page with a
  *     <script>, a Dockerfile, a shell script, a workflow, a README that says how
  *     to run it (see `otherFiles`)
  */
 
 import type { FileEntry } from '../types.ts'
+import { extractImports } from './extract.ts'
 
 const CHECKED = /\.(js|jsx|mjs|cjs|ts|tsx|mts|cts|vue|svelte|py)$/
 
@@ -61,7 +63,7 @@ export function needsAnImporter(path: string): boolean {
 }
 
 /** True when a file says itself that it is started on its own. */
-export function startsItself(text: string): boolean {
+function startsItself(text: string): boolean {
   return text.startsWith('#!') || /__name__\s*==\s*['"]__main__['"]|require\.main\s*===?\s*module|import\.meta\.main\b/.test(text)
 }
 
@@ -99,8 +101,8 @@ export function otherFiles(files: readonly FileEntry[], maxBytes: number, isKnow
 
 const QUOTED_NAME = /(["'`])([^"'`\n]{1,200})\1/g
 
-/** Every name that a file mentions in quotes: "./widgets/Chart.tsx" mentions "chart", and "shop.jobs:run" mentions "shop", "jobs" and "run". */
-export function namesIn(text: string): Set<string> {
+/** Every name that a file mentions in quotes or in a Python import: "./widgets/Chart.tsx" mentions "chart", and "shop.jobs:run" mentions "shop", "jobs" and "run". */
+function namesIn(path: string, text: string): Set<string> {
   const names = new Set<string>()
   for (const [, , quoted] of text.matchAll(QUOTED_NAME)) {
     for (const piece of quoted.split(/[/:\s,|]+/)) {
@@ -110,6 +112,8 @@ export function namesIn(text: string): Set<string> {
       if (piece.includes('.')) for (const word of piece.toLowerCase().split('.')) names.add(word)
     }
   }
+  // Python writes its imports without quotes.
+  if (path.endsWith('.py')) for (const imported of extractImports(path, text)) for (const word of imported.toLowerCase().split(/[.|]/)) names.add(word)
   return names
 }
 
@@ -130,7 +134,7 @@ export function findUnused(paths: readonly string[], sources: ReadonlyMap<number
   /** Which file mentions each name, and -1 once a second one does. */
   const mentionedIn = new Map<string, number>()
   for (const [index, text] of sources) {
-    for (const name of namesIn(text)) mentionedIn.set(name, mentionedIn.has(name) && mentionedIn.get(name) !== index ? -1 : index)
+    for (const name of namesIn(paths[index], text)) mentionedIn.set(name, mentionedIn.has(name) && mentionedIn.get(name) !== index ? -1 : index)
   }
   const nameOf = (index: number) => stemOf(paths[index].slice(paths[index].lastIndexOf('/') + 1))
   candidates = candidates.filter((index) => {

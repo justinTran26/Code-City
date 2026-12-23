@@ -98,6 +98,25 @@ import (
     expect(extractImports('styles/site.scss', text).sort()).toEqual(['./theme.css', 'base.css', 'https://fonts.example/x.css', 'mixins'])
   })
 
+  it('reads every file name of a Sass or Less import', () => {
+    expect(extractImports('a.scss', "@import 'base', \"theme\",\n  'grid';\n@use 'mixins' with ($gap: 'wide');").sort()).toEqual(['base', 'grid', 'mixins', 'theme'])
+    expect(extractImports('a.less', '@import (reference, optional) "colors.less";')).toEqual(['colors.less'])
+  })
+
+  it('reads a dynamic import with a note to the bundler in it', () => {
+    expect(extractImports('a.js', "const a = import(/* webpackChunkName: \"a\" */ './a')\nconst b = import(\n  /* @vite-ignore */ /* one more */\n  './b'\n)")).toEqual(['./a', './b'])
+  })
+
+  it('does not take the pattern in a comment for the start of a longer comment', () => {
+    for (const pattern of ['packages/*', './*', 'src/**/*']) {
+      expect(extractImports('a.js', `// Do not import from ${pattern}\nimport a from './a'\n/** Says hello. */\nimport b from './b'`), pattern).toEqual(['./a', './b'])
+    }
+  })
+
+  it('reads more than one Python import on a line', () => {
+    expect(extractImports('a.py', 'import a.b; from .c import d')).toEqual(['a.b', '.c|d'])
+  })
+
   it('reads nothing from a language it does not know', () => {
     expect(extractImports('README.md', "import x from './y'")).toEqual([])
   })
@@ -143,6 +162,15 @@ describe('createResolver', () => {
 
   it('opens a folder at its index file', () => {
     expect(resolve('apps/web/src/App.tsx', './utils')).toBe('apps/web/src/utils/index.ts')
+  })
+
+  it('opens the top folder of the repo at its index file', () => {
+    const resolveTop = createResolver(['index.js', 'test/test.js', 'test.js'])
+    expect(resolveTop('test/test.js', '..')).toBe('index.js')
+    expect(resolveTop('test/test.js', '../')).toBe('index.js')
+    expect(resolveTop('test.js', '.')).toBe('index.js')
+    expect(resolveTop('test.js', './')).toBe('index.js')
+    expect(resolveTop('test/test.js', '../..')).toBeNull()
   })
 
   it('reads "./date.js" as date.ts, the way TypeScript projects write it', () => {
@@ -200,6 +228,8 @@ describe('createResolver', () => {
   it('follows CSS imports, including Sass partials', () => {
     expect(resolve('apps/web/src/styles/site.scss', './theme.css')).toBe('apps/web/src/styles/theme.css')
     expect(resolve('apps/web/src/styles/site.scss', 'mixins')).toBe('apps/web/src/styles/_mixins.scss')
+    expect(resolve('apps/web/src/styles/site.scss', 'mixins.scss')).toBe('apps/web/src/styles/_mixins.scss')
+    expect(createResolver(['site.scss', 'abstracts/_index.scss'])('site.scss', 'abstracts')).toBe('abstracts/_index.scss')
     expect(resolve('apps/web/src/styles/site.scss', 'https://fonts.example/x.css')).toBeNull()
   })
 })
@@ -246,6 +276,20 @@ describe('createResolver, with what package.json says', () => {
     const resolve = createResolver(paths, manifests)
     expect(resolve('app.js', 'ui')).toBe('packages/ui/index.js')
     expect(resolve('app.js', 'twin')).toBeNull()
+  })
+
+  it('takes the real package also when two test copies come before it', () => {
+    const paths = ['examples/a/package.json', 'examples/a/index.js', 'examples/b/package.json', 'examples/b/index.js', 'packages/ui/package.json', 'packages/ui/index.js', 'app.js']
+    const manifests = new Map(paths.filter((path) => path.endsWith('package.json')).map((path) => [path, packageJson({ name: 'ui' })]))
+    expect(createResolver(paths, manifests)('app.js', 'ui')).toBe('packages/ui/index.js')
+  })
+
+  it('opens the very file a package names when it is in the repo and has no source', () => {
+    const paths = ['pkg/package.json', 'pkg/index.js', 'pkg/lib/index.js', 'pkg/client.js', 'pkg/lib/client.js', 'app.js']
+    const json = packageJson({ name: 'pkg', main: './lib/index.js', exports: { '.': './lib/index.js', './client': './lib/client.js' } })
+    const resolve = createResolver(paths, new Map([['pkg/package.json', json]]))
+    expect(resolve('app.js', 'pkg')).toBe('pkg/lib/index.js')
+    expect(resolve('app.js', 'pkg/client')).toBe('pkg/lib/client.js')
   })
 
   it('copes with a package.json that is broken or has no name', () => {
@@ -406,6 +450,11 @@ describe('dead code', () => {
   it('knows the files that say that they are programs', () => {
     expect(unusedIn({ 'ingest.py': "def main(): pass\n\nif __name__ == '__main__':\n    main()", 'prices.py': 'x = 1' })).toEqual(['prices.py'])
     expect(unusedIn({ 'src/sync.js': '#!/usr/bin/env node\nsync()', 'src/fetch.js': 'if (require.main === module) go()' })).toEqual([])
+  })
+
+  it('gives a Python file the benefit of the doubt when an import that leads nowhere has its name', () => {
+    // A repo whose folders are put on Python's path by a setting: the app cannot follow this import.
+    expect(unusedIn({ 'services/api/main.py': 'from shared.prices import total', 'libs/shared/prices.py': 'x = 1', 'libs/shared/taxes.py': 'x = 1' })).toEqual(['libs/shared/taxes.py'])
   })
 
   it('says nothing when a file that could start others is too big to read', () => {
