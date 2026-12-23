@@ -41,7 +41,7 @@ A brainstorm of city things (people, cars, parks, cranes, weather…) and what e
 | A small sign board on the roof: police station, hospital, train station and seven more. A figure on the roof and a shop front at street level for the five where the file does the venue's job: bank, post office, clock tower, checkpoint, laboratory | Easter eggs, picked by file name, one of each per project. The file's details say which and why | Easter egg |
 | Fireworks | The Konami code, or `hello world` typed into search | Easter egg |
 
-Everything marked Data is in the legend or the tour. Easter eggs are left out of both on purpose, and are listed in the README. Everything marked Decoration is there for atmosphere and the app never claims it means anything. The guided tour ("Take the tour") walks through it using real examples from the loaded repo.
+Everything marked Data is in the legend or the tour. Easter eggs are left out of both on purpose, and are listed in the [guide](docs/guide.md). Everything marked Decoration is there for atmosphere and the app never claims it means anything. The guided tour ("Take the tour") walks through it using real examples from the loaded repo.
 
 More landmarks that would fit the same pattern: `.env.example` as a guard post, database migrations as a railway line (each one a carriage, in order). The museum (`CHANGELOG`), police station (`SECURITY.md`), school (`CONTRIBUTING`) and train station (`routes`) from this list are now easter eggs: see `src/city/venues.ts`.
 
