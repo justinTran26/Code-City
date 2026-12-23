@@ -48,7 +48,7 @@ float citySiteOpenLevels(float height) {
 const SHAPE_VERTEX_HEAD = /* glsl */ `${SITE_FLOORS}
 uniform float uTime;
 uniform float uCitySize;
-uniform float uFilterTime; // when the language filter last changed
+uniform float uFilterTime; // when the spotlight last changed
 attribute vec2 aDim;       // hidden by the filter? x = before the change, y = now
 attribute float aKind;     // what the building is drawn as: see vCityKind below
 
@@ -543,7 +543,7 @@ vec3 cityLitColor = vec3(1.0, 0.82, 0.55);
     diffuseColor.rgb = vec3(0.2, 0.21, 0.25) * mix(0.7, 1.0, smoothstep(0.0, 1.2, min(fromEdge.x, fromEdge.y)));
   }
 
-  // Buildings hidden by the language filter turn dark gray and switch their lights off.
+  // Buildings hidden by the spotlight turn dark gray and switch their lights off.
   float gray = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gray) * 0.3 + vec3(0.012, 0.016, 0.03), vCityDim);
   cityLit *= 1.0 - vCityDim;
@@ -556,7 +556,7 @@ totalEmissiveRadiance += cityLitColor * cityLit * 1.6;
 `
 
 export type BuildingMaterials = {
-  /** `material.userData.filterTime.value` is set to the city clock when the language filter changes. */
+  /** `material.userData.filterTime.value` is set to the city clock when the spotlight changes. */
   material: MeshStandardMaterial
   depthMaterial: MeshDepthMaterial
 }

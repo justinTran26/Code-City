@@ -22,7 +22,7 @@ const DITHER = /* glsl */ `
  * edge, and a night sky with a few stars. The sky follows the camera, so you
  * can never fly past it.
  */
-export function Sky({ citySize }: { citySize: number }) {
+export function Sky({ citySize, animate }: { citySize: number; animate: boolean }) {
   const followRef = useRef<Group>(null)
   const skyUniforms = useMemo(() => ({ uHorizon: { value: new Color(HORIZON) }, uZenith: { value: new Color(ZENITH) } }), [])
   const plainUniforms = useMemo(() => groundUniforms(citySize), [citySize])
@@ -71,7 +71,7 @@ export function Sky({ citySize }: { citySize: number }) {
       </group>
 
       {/* Stars sit beyond the ground's edge, so the ones below the horizon are hidden by it. */}
-      <Stars radius={citySize * 16} depth={citySize * 2} count={900} factor={citySize * 0.4} saturation={0} fade speed={0.4} />
+      <Stars radius={citySize * 16} depth={citySize * 2} count={900} factor={citySize * 0.4} saturation={0} fade speed={animate ? 0.4 : 0} />
 
       {/* The plain the city stands on. Slightly below zero so it never fights with the city's own slab. */}
       <mesh key={citySize} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>

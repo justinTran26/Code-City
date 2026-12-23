@@ -590,8 +590,6 @@ export function CameraRig({ citySize, maxHeight, minDistance, maxDistance, anima
     }
     cameraView.targetX = controls.target.x
     cameraView.targetZ = controls.target.z
-    cameraView.cameraX = camera.position.x
-    cameraView.cameraZ = camera.position.z
     offset.copy(camera.position).sub(controls.target)
     cameraView.topDown = orbitNow.setFromVector3(offset).phi < TOP_VIEW_BELOW
     cameraView.distance = orbitNow.radius

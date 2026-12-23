@@ -61,11 +61,12 @@ function Climber({ tower, climb, hidden, onHover, onSelect }: { tower: Building;
     const up = isStill() ? 1 : Math.min(Math.max((time - RISE_SECONDS) / 0.6, 0), 1)
     const shown = up * up * (3 - 2 * up) * (1 - gone)
     group.visible = shown > 0.001
+    // Also when he is not there: the mouse finds things that cannot be seen, and must not find a box in the empty air.
+    group.scale.setScalar(Math.max(size * shown, 1e-4))
     if (!group.visible) return
 
     // His pose is worked out from the middle of the front edge of the roof, with the tower in front of him.
     showPose(figure, kongPose(isStill() ? null : time - RISE_SECONDS, climb, pose))
-    group.scale.setScalar(size * shown)
     group.position.set(tower.x, tower.baseY + tower.height * (1 + (SUNK_HEIGHT - 1) * gone), tower.z + tower.depth / 2)
     touch.current?.position.copy(pose.places[0])
   })

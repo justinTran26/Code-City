@@ -11,9 +11,6 @@ export const cameraView = {
   /** The point on the ground being looked at. */
   targetX: 0,
   targetZ: 0,
-  /** Where the camera itself is, seen from above. */
-  cameraX: 0,
-  cameraZ: 0,
   /** How far the camera is from the point it looks at. */
   distance: 0,
   /** The patch of ground on screen: four corners as x, z pairs, going round the screen from top left. */

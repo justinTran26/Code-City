@@ -5,6 +5,7 @@ import type { Trip } from '../imports/graph.ts'
 import { cityTime, isStill, showsFrom } from './cityClock.ts'
 import type { CityFilter } from './filter.ts'
 import type { CityLayout } from './layout.ts'
+import { CLICK_SLOP } from './picking.ts'
 import { createCharacterMaterial } from './propShapes.ts'
 import { CARRIAGES, INSIDE, railSizes, stationsOf, trainNow, trainSeconds, trainSizes, trainsOn, TRAIN_REST, type RailLine, type Station, type Track } from './rail.ts'
 import { CORNERS_PER_BAR, ribbon, type Bar } from './ribbon.ts'
@@ -46,7 +47,6 @@ const BOXES_PER_TRAIN = CARRIAGES * 2 + 2
 const GROW_SECONDS = 1.4
 /** The tracks start to grow this long before the last building is up. */
 const TRACKS_EARLY = 0.9
-const CLICK_SLOP = 4 // pixels the mouse may move between press and release and still count as a click
 
 const matrix = new Matrix4()
 const NOTHING = new Matrix4().makeScale(0, 0, 0)
@@ -161,7 +161,9 @@ function Line({ track, tracks, layout, onHoverRail }: { track: Track; tracks: re
   const pillarsRef = useRef<InstancedMesh>(null)
   const builtAt = useRef<number | null>(null)
   const grownTo = useRef(-1)
+  // Another plan can keep this line. The old tracks have gone down into the ground by then, so it grows again with the rest.
   useLayoutEffect(() => {
+    builtAt.current = null
     grownTo.current = -1 // placed again on the next frame
   }, [arrows, pillars, geometry])
 
@@ -234,6 +236,10 @@ function Stations({ stations, avenue, onHoverRail }: { stations: readonly Statio
 
   const groupRef = useRef<Group>(null)
   const builtAt = useRef<number | null>(null)
+  // Other tracks have other halls, and those come up again.
+  useLayoutEffect(() => {
+    builtAt.current = null
+  }, [stations])
   useFrame(() => {
     if (!groupRef.current) return
     // Like the tracks: a hall that is already there does not grow twice.

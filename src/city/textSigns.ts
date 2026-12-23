@@ -28,7 +28,6 @@ const LOOKS: Record<SignText['look'], { paint: string; frame: string; ink: strin
 const BOARD_TALL = 0.5
 const BOARD_FROM = 0.3
 const BOARD_DEEP = 0.05
-export const SIGN_HEIGHT = BOARD_FROM + BOARD_TALL
 
 // One text's place in the picture, in pixels.
 const CELL_WIDE = 256

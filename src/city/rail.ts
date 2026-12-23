@@ -202,6 +202,13 @@ export function createTrackFinder(layout: RailLayout): (from: Stop, to: Stop) =>
   const bend = layout.avenue * 4
   const straight = STRAIGHT * width
 
+  // Each crossing counts twice: once arrived at along x, once along z, so bends can be charged for.
+  // A repo with a thousand projects has a million of them, so every search uses the same lists and cleans up after itself.
+  const cost = new Float64Array(columns * rows * 2).fill(Infinity)
+  const cameBy = new Int32Array(columns * rows * 2).fill(-1)
+  const settled = new Uint8Array(columns * rows * 2)
+  const touched: number[] = []
+
   return (from, to) => {
     const key = `${from.key} > ${to.key}`
     const known = cache.get(key)
@@ -211,13 +218,20 @@ export function createTrackFinder(layout: RailLayout): (from: Stop, to: Stop) =>
     const goalRow = nearest(gridZ, to.z)
     const start = startRow * columns + nearest(gridX, from.x)
     const goal = goalRow * columns + nearest(gridX, to.x)
-    // Each crossing counts twice: once arrived at along x, once along z, so bends can be charged for.
-    const cost = new Float64Array(columns * rows * 2).fill(Infinity)
-    const cameBy = new Int32Array(columns * rows * 2).fill(-1)
-    const heap: number[] = [] // states, cheapest first
-    const before = (a: number, b: number) => cost[a] < cost[b]
+    const goalX = gridX[goal % columns]
+    const goalZ = gridZ[goalRow]
+    /**
+     * The crossings still to try, most promising first. `total` is the cost so far plus the least that the
+     * rest can cost: every step costs at least its length, so that is the straight way to the goal. This
+     * keeps the search quick in a repo with a thousand projects.
+     */
+    const heap: { state: number; total: number }[] = []
+    const before = (a: { total: number }, b: { total: number }) => a.total < b.total
     const push = (state: number) => {
-      let at = heap.push(state) - 1
+      touched.push(state)
+      const node = state >> 1
+      const total = cost[state] + Math.abs(gridX[node % columns] - goalX) + Math.abs(gridZ[Math.floor(node / columns)] - goalZ)
+      let at = heap.push({ state, total }) - 1
       while (at > 0) {
         const parent = (at - 1) >> 1
         if (!before(heap[at], heap[parent])) break
@@ -226,7 +240,7 @@ export function createTrackFinder(layout: RailLayout): (from: Stop, to: Stop) =>
       }
     }
     const pop = (): number => {
-      const first = heap[0]
+      const first = heap[0].state
       const last = heap.pop()!
       if (heap.length > 0) {
         heap[0] = last
@@ -242,7 +256,6 @@ export function createTrackFinder(layout: RailLayout): (from: Stop, to: Stop) =>
       return first
     }
 
-    const settled = new Uint8Array(columns * rows * 2)
     cost[start * 2] = 0
     cost[start * 2 + 1] = 0
     push(start * 2)
@@ -285,6 +298,12 @@ export function createTrackFinder(layout: RailLayout): (from: Stop, to: Stop) =>
       const node = state >> 1
       crossings.unshift({ x: gridX[node % columns], z: gridZ[Math.floor(node / columns)] })
     }
+    for (const state of touched) {
+      cost[state] = Infinity
+      cameBy[state] = -1
+      settled[state] = 0
+    }
+    touched.length = 0
     // Keep only the ends and the bends.
     const points = crossings.filter((point, index) => {
       const last = crossings[index - 1]

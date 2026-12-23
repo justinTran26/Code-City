@@ -7,12 +7,8 @@ import { DISTRICT_EDGE, LABEL_GAP, SLAB_THICKNESS, streetWidth, type CityLayout,
  * The layout leaves gaps between districts. Those gaps are the streets. Each
  * top-level district (and each district one level down) gets a loop running
  * around it, a little way out into the gap, with rounded corners so cars turn
- * smoothly. Cars drive clockwise around every loop, which means the two loops
- * sharing a street run in opposite directions: two-way traffic without any
- * extra work.
- *
- * Which cars drive where is decided in routes.ts: every trip is one file
- * importing another.
+ * smoothly. Lamps and lane markings follow these loops. The vehicles use
+ * loops of the same kind, but around every folder and every file: see routes.ts.
  */
 
 export type StreetLoop = {
@@ -21,11 +17,8 @@ export type StreetLoop = {
   x1: number // front-right corner
   z1: number
   y: number // road surface height
-  level: number // 1 = avenue around a top-level district, 2 = side street
   gap: number // width of the street this loop runs along
   radius: number // how rounded the corners are. 0 = square corners
-  fileCount: number // files in the folder this loop runs around
-  district: number // the folder this loop runs around, as a position in CityLayout.districts
 }
 
 /** A short painted line down the middle of an avenue. */
@@ -49,11 +42,8 @@ function loopAround(district: District, offset: number, gap: number, radius = 0)
     z1: district.z + district.depth / 2 + offset,
     // The road is the top of the slab this district sits on.
     y: district.y - SLAB_THICKNESS / 2,
-    level: district.level,
     gap,
     radius: Math.min(radius, shortSide / 2),
-    fileCount: district.fileCount,
-    district: district.index,
   }
 }
 
@@ -75,6 +65,18 @@ export function buildTrafficLoops(layout: Pick<CityLayout, 'districts' | 'avenue
 /** How far a road reaches past the outermost lots of a folder, as a share of the free edge there. */
 const EDGE_ROAD = 0.8
 
+/** Finds the nearest folder at or above a path. A folder that was merged with the one inside it has no district of its own. */
+export function nearestFolder(districts: readonly District[]): (path: string) => District | undefined {
+  const byPath = new Map(districts.map((district) => [district.path, district]))
+  return (path) => {
+    for (let at = path; at !== ''; at = at.slice(0, Math.max(at.lastIndexOf('/'), 0))) {
+      const found = byPath.get(at)
+      if (found) return found
+    }
+    return byPath.get('')
+  }
+}
+
 /**
  * The roads inside folders. The avenues need none: the whole lowest slab is
  * road. Further in, the ground is the slab of a folder, so without these a car
@@ -85,15 +87,7 @@ const EDGE_ROAD = 0.8
  * together they are one road, and no two of them lie on top of each other.
  */
 export function placeRoads({ districts, buildings, avenue }: Pick<CityLayout, 'districts' | 'buildings' | 'avenue'>): Road[] {
-  const byPath = new Map(districts.map((district) => [district.path, district]))
-  /** The nearest folder at or above a path. */
-  const folderFor = (path: string): District | undefined => {
-    for (let at = path; at !== ''; at = at.slice(0, Math.max(at.lastIndexOf('/'), 0))) {
-      const found = byPath.get(at)
-      if (found) return found
-    }
-    return byPath.get('')
-  }
+  const folderFor = nearestFolder(districts)
   const roads: Road[] = []
   const add = (ground: District | undefined, x: number, z: number, width: number, depth: number) => {
     if (!ground || ground.level === 0) return

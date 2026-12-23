@@ -12,7 +12,7 @@ import {
 import { sampleRepo } from '../src/data/sampleRepo.ts'
 import { LABEL_GAP, SLAB_THICKNESS } from '../src/city/layout.ts'
 
-const loop: StreetLoop = { x0: 0, z0: 0, x1: 10, z1: 4, y: 0, level: 1, gap: 2, radius: 0, fileCount: 10, district: 0 }
+const loop: StreetLoop = { x0: 0, z0: 0, x1: 10, z1: 4, y: 0, gap: 2, radius: 0 }
 const rounded: StreetLoop = { ...loop, radius: 1 }
 
 describe('pointOnLoop', () => {

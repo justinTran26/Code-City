@@ -7,6 +7,7 @@ import type { CityFilter } from './filter.ts'
 import { createRandom, type Fleet } from './fleet.ts'
 import { createGlowTexture } from './glowTexture.ts'
 import type { CityLayout } from './layout.ts'
+import { CLICK_SLOP } from './picking.ts'
 import { ON_THE_GROUND } from './view.ts'
 import { Rail } from './Rail.tsx'
 import type { RailLine, RailPlan, Station } from './rail.ts'
@@ -64,7 +65,6 @@ const CLOCK_JUMP_SECONDS = 1
 const SMALLEST_ON_SCREEN = 7
 /** ...but it never grows more than this many times its own size, or it would no longer fit the streets. */
 const MOST_ENLARGED = 3
-const CLICK_SLOP = 4 // pixels the mouse may move between press and release and still count as a click
 
 const matrix = new Matrix4()
 const NOTHING = new Matrix4().makeScale(0, 0, 0)
@@ -97,10 +97,14 @@ const STAYS: Leaving = { current: 1 }
 /** Seconds the old traffic takes to go when other traffic is asked for. */
 const LEAVE_SECONDS = 0.3
 
-/** The same tracks with the same trains on them? */
+/** The same tracks with the same trains on them? Two files can have the same number of imports on one line, so the imports themselves count. */
 function sameRail(a: RailPlan | null, b: RailPlan | null): boolean {
   const name = (plan: RailPlan | null) => plan?.tracks.map(({ key, slot, trips }) => `${key} ${slot} ${trips.length}`).join()
-  return name(a) === name(b)
+  if (name(a) !== name(b)) return false
+  return !a || a.tracks.every(({ trips }, index) => {
+    const others = new Set(b!.tracks[index].trips)
+    return trips.every((trip) => others.has(trip))
+  })
 }
 
 export function Traffic({ layout, network, fleet, rail, filter, hoveredTrip, onHoverTrip, onHoverRail, onPickFile }: Props) {
@@ -123,7 +127,9 @@ export function Traffic({ layout, network, fleet, rail, filter, hoveredTrip, onH
     leaving.current = 1
   }, [shown.turn])
   useFrame((_, delta) => {
-    if (changing && shown.fleet && !isStill()) leaving.current = Math.max(0, leaving.current - frameStep(delta) / LEAVE_SECONDS)
+    const step = frameStep(delta) / LEAVE_SECONDS
+    if (!changing) leaving.current = Math.min(1, leaving.current + step) // back again: the change was undone before it was over
+    else if (shown.fleet && !isStill()) leaving.current = Math.max(0, leaving.current - step)
   })
 
   // The pointer cannot leave something that has just been removed, so clear the tooltip by hand.

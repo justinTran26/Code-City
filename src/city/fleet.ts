@@ -26,8 +26,6 @@ export type Fleet = {
   roadVehicles: number // how many are on the streets at once
   /** The trips of the selected file, drawn as arcs between rooftops. Empty when nothing with imports is selected. */
   focus: Trip[]
-  /** How many trips the selected file has in all. More than `focus.length` when the limit cut some off. */
-  focusTotal: number
 }
 
 /** A small repeatable random number generator, so a city's traffic looks the same on every visit. */
@@ -64,7 +62,7 @@ export function planFleet(
     const focus = ofSelected.slice(0, MAX_FOCUS_TRIPS)
     const road = focus.filter((trip) => trip.vehicle !== 'train')
     const rail = focus.filter((trip) => trip.vehicle === 'train')
-    return { road, rail, roadVehicles: road.length, focus, focusTotal: ofSelected.length }
+    return { road, rail, roadVehicles: road.length, focus }
   }
 
   // With a spotlight on, keep the trips that touch a spotlighted file.
@@ -78,6 +76,5 @@ export function planFleet(
     rail,
     roadVehicles: Math.min(road.length, MAX_ROAD_VEHICLES, Math.floor(streetLength / STREET_PER_VEHICLE)),
     focus: [],
-    focusTotal: 0,
   }
 }

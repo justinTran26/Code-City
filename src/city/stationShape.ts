@@ -43,15 +43,15 @@ export function buildStation(station: Station, avenue: number): BufferGeometry {
   ]
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(box(0.26 * w, floor - 0.1 * w, 0.26 * w, TRIM, x + sx * (long / 2 - 0.3 * w), 0, z + sz * (deep / 2 - 0.2 * w)))
 
-  // Every storey is as high as the way from one track to the next: a row of lit windows on both long sides, and a ledge under it.
+  // Every story is as high as the way from one track to the next: a row of lit windows on both long sides, and a ledge under it.
   const windows = 5
   const step = long / windows
   const lowest = Math.min(...doors.map(({ y }) => y))
-  const storeys = Math.round((eaves - floor) / level)
-  for (let storey = 0; storey < storeys; storey++) {
-    const y = lowest + storey * level
+  const stories = Math.round((eaves - floor) / level)
+  for (let story = 0; story < stories; story++) {
+    const y = lowest + story * level
     for (let i = 0; i < windows; i++) parts.push(box(step * 0.62, 0.55 * w, deep + 0.06 * w, LIGHT, x0 + (i + 0.5) * step, y + 0.35 * w, z))
-    if (storey > 0) parts.push(box(long + 0.08 * w, 0.08 * w, deep + 0.1 * w, TRIM, x, y - 0.02 * w, z))
+    if (story > 0) parts.push(box(long + 0.08 * w, 0.08 * w, deep + 0.1 * w, TRIM, x, y - 0.02 * w, z))
   }
 
   // A gable across the roof, with a clock at the front and one at the back.

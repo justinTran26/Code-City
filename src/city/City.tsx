@@ -238,7 +238,7 @@ function createHazardMaterial(): MeshBasicMaterial {
         float hazardPixel = max(fwidth(hazardSlant), 0.0001);
         float hazardEdge = 0.25 - abs(fract(hazardSlant - 0.25) - 0.5);
         float hazardStripe = mix(0.5, clamp(hazardEdge / hazardPixel + 0.5, 0.0, 1.0), 1.0 - smoothstep(0.25, 0.6, hazardPixel));
-        // Kept just under full brightness, so the glow pass does not wash the stripes out.
+        // Kept just under full brightness, so the stripes do not glare in a dark city.
         diffuseColor.rgb = mix(vec3(0.03), vec3(0.95, 0.68, 0.03), hazardStripe);`,
       )
   }

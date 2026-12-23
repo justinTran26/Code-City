@@ -14,6 +14,7 @@ import { cityStill, cityTime, frameStep, RISE_SECONDS, shadowRefresh, STILL_TIME
 import { DistrictLabels } from './city/DistrictLabels.tsx'
 import { HORIZON } from './city/ground.ts'
 import { HillSign } from './city/HillSign.tsx'
+import { CLICK_SLOP } from './city/picking.ts'
 import { samePick } from './city/picks.ts'
 import { StationMark } from './city/Marks.tsx'
 import { Sky } from './city/Sky.tsx'
@@ -203,7 +204,7 @@ export default function App() {
   const trafficFile = selected?.kind === 'file' && (!touring || tour[tourStep]?.traffic) ? selected.index : null
   // When the details close, their panel stays for a moment to slide away.
   const open = touring ? null : selected
-  const [closing] = useLeaving(open, animate ? LEAVE_MS : 0)
+  const closing = useLeaving(open, animate ? LEAVE_MS : 0).at(-1) // the last one that was open
   const panel = open ?? closing ?? null
   // What is picked stays in the part of the window that no panel covers (see framing.ts).
   const reframe = useCallback(() => cameraRef.current?.reframe(), [])
@@ -417,7 +418,7 @@ export default function App() {
     <main className={['app', touring && 'touring', !ready && 'waiting'].filter(Boolean).join(' ')}>
       <Canvas
         role="img"
-        aria-label={loaded ? `3D city of ${loaded.data.owner}/${loaded.data.repo}. Use W A S D or the arrow keys to move. Use Q and E to turn. Use R and F to tilt. Use plus and minus to zoom. You can also use the find box and the legend with the keyboard.` : '3D city'}
+        aria-label={loaded ? `3D city of ${loaded.source === 'sample' ? '' : `${loaded.data.owner}/`}${loaded.data.repo}. Use W A S D or the arrow keys to move. Use Q and E to turn. Use R and F to tilt. Use plus and minus to zoom. You can also use the find box and the legend with the keyboard.` : '3D city'}
         shadows="percentage"
         // With animation off, only redraw when something changes. That saves battery.
         // Until the city is ready nothing is drawn at all: Warmup draws the first frame itself.
@@ -428,7 +429,7 @@ export default function App() {
         camera={{ fov: FIELD_OF_VIEW }}
         // A click on the empty sky clears the selection. Letting go after a drag is not a click.
         onPointerMissed={(event) => {
-          if (Math.hypot(event.clientX - pressedAt.current.x, event.clientY - pressedAt.current.y) <= 4) setSelected(null)
+          if (Math.hypot(event.clientX - pressedAt.current.x, event.clientY - pressedAt.current.y) <= CLICK_SLOP) setSelected(null)
         }}
         // Touching the city takes over from the slow sway.
         onPointerDown={(event) => {
@@ -665,7 +666,7 @@ function Scene({ city, animate, drift, arrowKeys, openingFocus, hovered, selecte
       {/*
         Drag swings the camera around the city in 3D. Right-drag (or Shift+drag) slides across the
         ground, never up into the sky, and the wheel zooms to the pointer. The keyboard, the minimap
-        and a click on a building or folder do the travelling (see CameraRig.tsx).
+        and a click on a building or folder do the traveling (see CameraRig.tsx).
       */}
       <OrbitControls
         makeDefault
@@ -678,7 +679,7 @@ function Scene({ city, animate, drift, arrowKeys, openingFocus, hovered, selecte
         minDistance={MIN_DISTANCE}
         maxDistance={viewDistance * MAX_DISTANCE}
       />
-      <Sky citySize={size} />
+      <Sky citySize={size} animate={animate} />
       <HillSign key={`hill-${city.id}`} layout={layout} onHover={onHover} onSelect={onSelect} />
       {/* Rebuilt for each city size, so the shadow area always covers the whole city. */}
       <Lights key={size} size={size} />
@@ -755,6 +756,19 @@ function Lights({ size }: { size: number }) {
   const settled = useRef(false)
   // Bigger cities get a sharper shadow map, so shadows do not turn blocky.
   const shadowMapSize = size > 250 ? 4096 : 2048
+
+  // The browser can take the graphics card away for a moment (the computer slept, say). Three.js then
+  // sends the city over again, but not what was drawn only once: the shadows.
+  const canvas = useThree((state) => state.gl.domElement)
+  const invalidate = useThree((state) => state.invalidate)
+  useEffect(() => {
+    const redraw = () => {
+      shadowRefresh.once = true
+      invalidate()
+    }
+    canvas.addEventListener('webglcontextrestored', redraw)
+    return () => canvas.removeEventListener('webglcontextrestored', redraw)
+  }, [canvas, invalidate])
 
   // Shadows only change while buildings are rising or sinking. The rest of
   // the time, draw them once and reuse the result.

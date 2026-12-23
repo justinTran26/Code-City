@@ -52,7 +52,7 @@ export function isStill(): boolean {
 
 /**
  * Shadows are normally drawn once and reused. Anything that changes the shape
- * of the city (the language filter sinking buildings) asks for them to be
+ * of the city (the spotlight sinking buildings) asks for them to be
  * redrawn for a short while.
  */
 export const shadowRefresh = { until: 0, once: false }

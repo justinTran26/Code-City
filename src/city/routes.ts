@@ -1,5 +1,5 @@
 import { DISTRICT_EDGE, LABEL_GAP, SLAB_THICKNESS, streetWidth, type Building, type CityLayout, type District } from './layout.ts'
-import { buildTrafficLoops, loopLength, pointOnLoop, type StreetLoop } from './streets.ts'
+import { buildTrafficLoops, loopLength, nearestFolder, pointOnLoop, type StreetLoop } from './streets.ts'
 
 /**
  * Finds the way from one building to another, so a vehicle can make the trip
@@ -99,15 +99,8 @@ const LOOP_OFFSET = 0.28
 
 export function buildRoadNetwork(layout: Pick<CityLayout, 'districts' | 'buildings' | 'avenue' | 'size'>): RoadNetwork {
   const { districts, buildings, avenue } = layout
-  const folderAt = new Map(districts.map((district) => [district.path, district.index]))
-  /** The nearest folder at or above a path. */
-  const folderFor = (path: string): Plot => {
-    for (let at = path; at !== ''; at = at.slice(0, Math.max(at.lastIndexOf('/'), 0))) {
-      const found = folderAt.get(at)
-      if (found !== undefined) return found
-    }
-    return folderAt.get('') ?? 0
-  }
+  const nearest = nearestFolder(districts)
+  const folderFor = (path: string): Plot => nearest(path)?.index ?? 0
   const above = (path: string) => path.slice(0, Math.max(path.lastIndexOf('/'), 0))
   const parents = Int32Array.from([
     ...districts.map((district) => (district.level === 0 ? -1 : folderFor(above(district.path)))),
@@ -143,11 +136,8 @@ export function buildRoadNetwork(layout: Pick<CityLayout, 'districts' | 'buildin
       x1: x1 + out,
       z1: z1 + out,
       y: ((parent?.level ?? -1) + 1) * SLAB_THICKNESS, // the top of the slab it stands on
-      level: (parent?.level ?? -1) + 1,
       gap,
       radius: Math.min(gap * 0.5, (Math.min(x1 - x0, z1 - z0) + out * 2) / 2),
-      fileCount: districts[plot]?.fileCount ?? 1,
-      district: districts[plot] ? plot : parents[plot],
     })
   }
 
