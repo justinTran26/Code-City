@@ -4,7 +4,12 @@ See any public GitHub repo as a 3D city at night. Folders are blocks, files are 
 
 **[Open the app](https://justintran26.github.io/Code-City/)** (nothing to install)
 
-[![The sample shop as a city at night. The city rises, then the guided tour goes to a sector, the highest building, the landmarks, the traffic and a train station.](docs/demo.webp)](https://justintran26.github.io/Code-City/)
+<a href="https://justintran26.github.io/Code-City/">
+  <picture>
+    <source type="image/avif" srcset="docs/demo.avif">
+    <img src="docs/demo.webp" alt="The sample shop as a city at night. The city rises, then the guided tour goes to a sector, the highest building, the landmarks, the traffic and a train station.">
+  </picture>
+</a>
 
 ## What you see
 
