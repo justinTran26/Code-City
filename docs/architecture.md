@@ -6,6 +6,8 @@ For people who want to change the code. For what the city shows, see the [guide]
 
 ```
 src/
+  main.tsx              Starts the app, or shows the crash screen
+  index.css             The look of every panel, and what changes on small screens
   App.tsx               Page layout, app state, the 3D canvas and its lights
   useRepo.ts            Loads a repo and tracks loading and error state
   address.ts            The page address that shows the same repo and file again

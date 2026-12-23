@@ -71,7 +71,7 @@ Hover a vehicle to see which import it is and its whole route, from roof to roof
 
 Tests, utilities and the rest are recognized by file and folder name only. Tests written inside a source file (Rust's `#[cfg(test)]`, say) do not show.
 
-The app teaches this itself: The *Tour* walks through each one using real examples from whichever repo is loaded.
+The app teaches this itself: the *Tour* walks through each one using real examples from whichever repo is loaded.
 
 ### Easter eggs
 

@@ -9,7 +9,7 @@ A brainstorm of city things (people, cars, parks, cranes, weather…) and what e
 1. **You can guess it.** Fire means trouble. A crane means building work. If it needs a paragraph to explain, drop it.
 2. **It shows an outlier.** The point of a city is spotting the odd one out: the one tower, the one burning block, the one dead street.
 3. **It earns a legend entry.** If it is not worth a line in the legend, it is decoration. Decoration is fine, but keep it quiet.
-4. **Few at a time.** The first aim was five live meanings at most. Today there are more: seven shapes and eight landmarks on top of sector, folder, height and color. That only works because each one is a thing a developer already knows by name, and because the legend shows one group at a time. New *kinds* of meaning (activity, people, age) still belong behind a toggle.
+4. **Few at a time.** The first aim was five live meanings at most. Today there are more: nine shapes and eight landmarks on top of sector, folder, height and color. That only works because each one is a thing a developer already knows by name, and because the legend shows one group at a time. New *kinds* of meaning (activity, people, age) still belong behind a toggle.
 
 ## What is on screen today
 
@@ -41,7 +41,7 @@ A brainstorm of city things (people, cars, parks, cranes, weather…) and what e
 | A small sign board on the roof: police station, hospital, train station and seven more. A figure on the roof and a shop front at street level for the five where the file does the venue's job: bank, post office, clock tower, checkpoint, laboratory | Easter eggs, picked by file name, one of each per project. The file's details say which and why | Easter egg |
 | Fireworks | The Konami code, or `hello world` typed into search | Easter egg |
 
-Everything marked Data is in the legend or the tour. Easter eggs are left out of both on purpose, and are listed in the [guide](docs/guide.md). Everything marked Decoration is there for atmosphere and the app never claims it means anything. The guided tour ("Take the tour") walks through it using real examples from the loaded repo.
+Everything marked Data is in the legend or the tour. Easter eggs are left out of both on purpose, and are listed in the [guide](docs/guide.md). Everything marked Decoration is there for atmosphere and the app never claims it means anything. The guided tour (the *Tour* button) walks through it using real examples from the loaded repo.
 
 More landmarks that would fit the same pattern: `.env.example` as a guard post, database migrations as a railway line (each one a carriage, in order). The museum (`CHANGELOG`), police station (`SECURITY.md`), school (`CONTRIBUTING`) and train station (`routes`) from this list are now easter eggs: see `src/city/venues.ts`.
 
@@ -58,8 +58,8 @@ We already download every file's path and size. These ideas need nothing more, s
 | **Landmarks** — built | The files every repo has | Eight so far, one building shape each: library (`README`), courthouse (`LICENSE`), town hall (manifest), vault (lockfile), container dock (`Dockerfile`), factory (CI), control room (config), city gate (`main.*`). See `src/city/landmarks.ts`. |
 | **Harbor / train station** | Where outside code arrives | Dependency lists and lockfiles (`package-lock.json`, `Cargo.lock`, `go.sum`). Lockfiles at the top of a project are now vaults. A harbor for the dependency list itself is still open. |
 | **Warehouse** — built | Code nobody wrote by hand | Generated, bundled or vendored files (`dist/`, `vendor/`, `*.min.js`, `*.snap`), archives and binaries, and lockfiles that are not at the top of a project. Low, wide and windowless. |
-| **Gallery / museum** | Pictures, fonts, media | Image and asset folders. |
-| **Power station / utilities** | The machinery that keeps the repo running | CI and tooling config (`.github/`, `Dockerfile`, `*.yml`). |
+| **Gallery / museum** — built | Pictures, fonts, media | Drawn as billboards, by file extension. (The museum is now the easter egg of the `CHANGELOG`.) |
+| **Power station / utilities** — built | The machinery that keeps the repo running | CI and tooling config (`.github/`, `Dockerfile`, `*.yml`). Became a factory, a container dock, workshops and control boxes. |
 | **Traffic volume** — replaced | How big a folder is | Was built as more cars on the loop around a folder with more files. Replaced by traffic that means imports (see the table at the top): every vehicle is now one file importing another, read from the files themselves. |
 | **Streetlight color** | The main language of a district | Tint each district's lights with its most common language color. Lets you read language "neighborhoods" from far away, even at night. |
 | **Rooftop sign / spire** | The biggest file in each district | A small crown on one building per district. |
@@ -98,7 +98,7 @@ These are the richest ideas, but they need to know *which files changed in which
 | **Delivery vans** | Individual commits | Commit log. A van drives from the "home" of its author to each building the commit changed. |
 | **People entering buildings** | Who works on what | Commit log. Each contributor walks between the files they edit. A building only one person ever enters is a risk ("what if they leave?"). |
 | **Old stone vs new glass** | File age | Commit log. Old files look like old buildings. |
-| **Metro lines / bridges** | Which files use which (imports) | File contents. Lines between buildings that depend on each other. Powerful but easily messy, so opt-in. |
+| **Metro lines / bridges** — built | Which files use which (imports) | File contents. Lines between buildings that depend on each other. Now the traffic: cars, buses and trains (see the table at the top). It needed no server, because the browser reads the files itself. |
 | **Number of floors** | Exact lines of code | File contents. Height already uses an estimate from file size; exact counts need the analysis server. |
 | **Time-lapse** | The repo's whole history | Commit log. Watch the city grow from an empty field, commit by commit. The best demo of all. |
 
@@ -111,7 +111,7 @@ These are the richest ideas, but they need to know *which files changed in which
 
 ## Suggested order
 
-1. **Done, no new data:** sectors (services and packages), building sites (tests), parks (docs), murals (styles), pylons (utils), workshops (tooling), control boxes (config), show homes (examples), warehouses (generated), billboards (assets), eight landmark buildings, height from estimated lines of code, each in the legend and in the guided tour.
+1. **Done, no new data:** sectors (services and packages), building sites (tests), parks (docs), murals (styles), pylons (utils), workshops (tooling), control boxes (config), show homes (examples), warehouses (generated), billboards (assets), eight landmark buildings, height from estimated lines of code, each in the legend and, except the examples, in the guided tour.
 2. **Next, one request each:** people (contributors), planes (open pull requests), stars in the sky (GitHub stars).
 3. **After v1 ships and the analysis server exists:** lit windows = recent activity, cranes, fire, then time-lapse.
 
