@@ -156,4 +156,4 @@ No AI is used inside the app. See [IDEAS.md](../IDEAS.md) for what people, stree
   - Cars and buses take the shortest way along the streets, in either direction. At most 260 are out at once; they take turns through all the imports.
   - At most 8 train lines are drawn at once: the ones with the most imports. The Traffic tab says how many there are in all. Select a file or spotlight a sector to see the lines of that file or sector.
 
-![The vite repo as a city: 3,069 files, with its own package in front, a train line along the edge, and hundreds of small example projects behind.](vite.jpg)
+![The vite repo as a city: 3,072 files, with its own package in front, a train line along the edge, and hundreds of small example projects behind.](vite.jpg)
