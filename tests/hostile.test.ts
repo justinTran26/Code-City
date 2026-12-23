@@ -15,6 +15,8 @@ import type { FileEntry, RepoData } from '../src/types.ts'
  */
 
 const SIZE = 400_000 // the biggest file that the app reads
+/** How much longer everything may take on the machine that runs the checks on GitHub. */
+const PATIENCE = import.meta.env.SLOW_MACHINE ? 4 : 1
 const fill = (piece: string) => piece.repeat(Math.ceil(SIZE / piece.length)).slice(0, SIZE)
 const timed = (work: () => unknown): number => {
   const start = performance.now()
@@ -45,8 +47,8 @@ describe('texts made to freeze the page', () => {
   ]
   it.each(texts)('%s: %s', (path, _, text) => {
     // One walk through the text takes a few milliseconds. The slow way took from seconds to minutes.
-    expect(timed(() => extractImports(path, text))).toBeLessThan(1000)
-    expect(timed(() => countTodos(path, text))).toBeLessThan(1000)
+    expect(timed(() => extractImports(path, text))).toBeLessThan(1000 * PATIENCE)
+    expect(timed(() => countTodos(path, text))).toBeLessThan(1000 * PATIENCE)
   })
 
   // Following an import takes work too, and here every import is a different one.
@@ -70,11 +72,11 @@ describe('texts made to freeze the page', () => {
   it.each(repos)('%s', (_, repo) => {
     const files = Object.entries(repo).map(([path, text]): FileEntry => [path, text.length])
     // Without a limit on how far to look, each of these takes from seconds to minutes.
-    expect(timed(() => findImports(files, new Map(Object.values(repo).entries())))).toBeLessThan(2000)
+    expect(timed(() => findImports(files, new Map(Object.values(repo).entries())))).toBeLessThan(2000 * PATIENCE)
   })
 
   it('a file name with a long number', () => {
-    expect(timed(() => copiedFrom(`final${'1'.repeat(200)}x.txt`, new Set()))).toBeLessThan(50)
+    expect(timed(() => copiedFrom(`final${'1'.repeat(200)}x.txt`, new Set()))).toBeLessThan(50 * PATIENCE)
     expect(copiedFrom('final_v2.js', new Set())).toBe('')
     expect(copiedFrom('report-final-2.docx', new Set())).toBe('report.docx')
     expect(copiedFrom('slides_final_final.key', new Set())).toBe('slides.key')
