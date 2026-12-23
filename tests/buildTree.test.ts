@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTree, parentPath } from '../src/github/buildTree.ts'
+import { buildTree } from '../src/github/buildTree.ts'
 
 describe('buildTree', () => {
   it('nests files under their folders', () => {
@@ -39,12 +39,5 @@ describe('buildTree', () => {
     ])
     expect(tree.children![0].name).toBe('a')
     expect(tree.children![0].children).toHaveLength(2)
-  })
-})
-
-describe('parentPath', () => {
-  it('gives the folder part of a path', () => {
-    expect(parentPath('src/utils/date.ts')).toBe('src/utils')
-    expect(parentPath('README.md')).toBe('')
   })
 })

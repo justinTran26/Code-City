@@ -1,15 +1,16 @@
+import type { RepoRef } from './parseRepoUrl.ts'
+
 /**
  * Repos that ship with the app as saved snapshots in `public/showcase/`.
  * They load without any GitHub request, so demos never hit the rate limit.
  * Refresh the snapshots with `npm run showcase`.
  */
-export type ShowcaseRepo = { owner: string; repo: string; blurb: string }
+export type ShowcaseRepo = { owner: string; repo: string; blurb: string; /** The address it had before. GitHub sends people on from there. */ formerly?: RepoRef }
 
 export const SHOWCASE: ShowcaseRepo[] = [
   { owner: 'pallets', repo: 'flask', blurb: 'Small Python web framework' },
   { owner: 'vitejs', repo: 'vite', blurb: 'Medium TypeScript build tool' },
-  // GitHub now lists this repo as react/react. Its old address, facebook/react, redirects there.
-  { owner: 'react', repo: 'react', blurb: 'Large JavaScript library' },
+  { owner: 'react', repo: 'react', blurb: 'Large JavaScript library', formerly: { owner: 'facebook', repo: 'react' } },
 ]
 
 /** The city shown when the page opens with no repo in the address. */

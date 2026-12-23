@@ -46,9 +46,3 @@ function mergeSingleFolderChains(folder: CityNode): void {
     mergeSingleFolderChains(child)
   }
 }
-
-/** The folder part of a file path: "src/utils/date.ts" -> "src/utils". Top-level files give "". */
-export function parentPath(path: string): string {
-  const slash = path.lastIndexOf('/')
-  return slash === -1 ? '' : path.slice(0, slash)
-}

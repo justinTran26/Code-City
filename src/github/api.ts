@@ -86,21 +86,28 @@ export async function fetchRepo(ref: RepoRef, token?: string, signal?: AbortSign
   }
 }
 
+const badToken = () => new RepoError('bad-token', 'GitHub did not accept the saved token. Check the token or remove it. Then try again.')
+
 async function getJson<T>(path: string, name: string, token?: string, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
   }
-  if (token) headers.Authorization = `Bearer ${token}`
+  if (token) {
+    // A browser refuses to send any other character, and would call that a lost connection.
+    if (!/^[\x21-\x7e]+$/.test(token)) throw badToken()
+    headers.Authorization = `Bearer ${token}`
+  }
 
   let response: Response
   try {
     response = await fetch(API + path, { headers, signal })
+    // The connection can also stop in the middle of a long answer.
+    if (response.ok) return (await response.json()) as T
   } catch (error) {
     if (signal?.aborted) throw error
     throw new RepoError('network', 'The app cannot connect to GitHub. Check your connection and try again.')
   }
-  if (response.ok) return (await response.json()) as T
 
   const { status } = response
   if ((status === 403 || status === 429) && response.headers.get('x-ratelimit-remaining') === '0') {
@@ -114,9 +121,7 @@ async function getJson<T>(path: string, name: string, token?: string, signal?: A
       resetAt,
     )
   }
-  if (status === 401) {
-    throw new RepoError('bad-token', 'GitHub did not accept the saved token. Check the token or remove it. Then try again.')
-  }
+  if (status === 401) throw badToken()
   if (status === 404) {
     throw new RepoError('not-found', `The app cannot find ${name}. Check the spelling. The app is for public repos.`)
   }

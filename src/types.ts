@@ -1,15 +1,9 @@
-/**
- * One node in a repo's file tree. All parts of the app share this data shape.
- * Later phases only add optional fields, so the renderer keeps working.
- */
+/** One node in a repo's file tree. */
 export type CityNode = {
   path: string // "src/utils/date.ts"
   name: string // "date.ts"
   kind: 'file' | 'dir'
-  sizeBytes?: number // phase 1: the line count is estimated from this, and that drives building height
-  lines?: number // phase 2
-  complexity?: number // phase 2
-  fixCommits?: number // phase 3: drives fire
+  sizeBytes?: number // the line count is estimated from this, and that sets the height of the building
   children?: CityNode[]
 }
 

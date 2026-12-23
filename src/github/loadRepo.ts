@@ -16,9 +16,9 @@ type LoadOptions = {
  *   1. a copy saved in this browser less than a day ago (no GitHub request)
  *   2. a showcase snapshot shipped with the app (no GitHub request)
  *   3. the GitHub API (two requests)
- * When a preloaded repo has both a saved copy and a snapshot, the newer one
- * wins: the snapshot knows all of the repo's imports, where a saved copy knows
- * only the files the browser had time to read.
+ * When a preloaded repo has both a copy from the last day and a snapshot, the
+ * newer one wins. After that day the snapshot is back, because it knows all of
+ * the repo's imports, where a saved copy knows only the files the browser read.
  * If GitHub fails but an older saved copy exists, that copy is shown with a warning.
  */
 export async function loadRepo(ref: RepoRef, options: LoadOptions = {}): Promise<LoadedRepo> {
@@ -45,7 +45,7 @@ export async function loadRepo(ref: RepoRef, options: LoadOptions = {}): Promise
 }
 
 async function loadShowcase(ref: RepoRef, signal?: AbortSignal): Promise<RepoData | null> {
-  const match = SHOWCASE.find((entry) => sameRepo(entry, ref))
+  const match = SHOWCASE.find((entry) => sameRepo(entry, ref) || (entry.formerly && sameRepo(entry.formerly, ref)))
   if (!match) return null
   try {
     const url = `${import.meta.env.BASE_URL}showcase/${showcaseFileName(match.owner, match.repo)}`
