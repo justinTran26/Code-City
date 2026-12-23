@@ -96,6 +96,7 @@ export function SearchBox({ search, buildings, onPick, onRepo, onSecret, still }
         type="search"
         role="combobox"
         aria-label="Find a file"
+        aria-autocomplete="list"
         aria-expanded={showList}
         aria-controls="search-results"
         aria-activedescendant={showList && (repo || results.length > 0) ? `search-result-${active}` : undefined}
@@ -120,7 +121,7 @@ export function SearchBox({ search, buildings, onPick, onRepo, onSecret, still }
         {showList && reply}
       </p>
       {showList && (
-        <ul id="search-results" className="panel popover search-results" role="listbox" ref={listRef}>
+        <ul id="search-results" className="panel popover search-results" role="listbox" aria-label="Search results" ref={listRef}>
           {secret && (
             <li className="search-secret" role="option" aria-disabled="true" aria-selected="false">
               {reply}

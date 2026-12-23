@@ -1,12 +1,13 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { findDistrict, type CityModel } from '../city/buildCity.ts'
 import type { CityPick } from '../city/City.tsx'
 import { DOTTED_HOUSE } from '../city/dottedHouse.ts'
 import { eggsOf } from '../city/eggs.ts'
-import { KINDS, SPECIAL_KINDS, type FileKind } from '../city/fileKinds.ts'
+import { isTower, KINDS, SPECIAL_KINDS, type FileKind } from '../city/fileKinds.ts'
 import { LANDMARKS } from '../city/landmarks.ts'
 import type { Building, District, LanguageStat } from '../city/layout.ts'
 import { SECTOR_KINDS } from '../city/sectors.ts'
+import { samePick } from '../city/picks.ts'
 import { formatBytes, formatCount, formatShare, ordinal, plural, pluralOf } from '../format.ts'
 import { importLanguageOf } from '../imports/extract.ts'
 import type { ImportGraph } from '../imports/graph.ts'
@@ -32,17 +33,32 @@ type DetailsPanelProps = {
 /** Side panel with the facts about the selected file or folder. */
 export function DetailsPanel({ city, repo, graph, friday, selected, onSelect, onFly, onClose, leaving }: DetailsPanelProps) {
   const { buildings, districts } = city.layout
+
+  // The panel stays when something else is picked, so it goes back to its top. A link in the panel that
+  // picks something else goes away with the old details, and the keyboard must not go away with it.
+  const panel = useRef<HTMLElement>(null)
+  const pickedHere = useRef(false)
+  const select: DetailsPanelProps['onSelect'] = (pick, options) => {
+    pickedHere.current = !samePick(pick, selected)
+    onSelect(pick, options)
+  }
+  useLayoutEffect(() => {
+    panel.current?.scrollTo(0, 0)
+    if (pickedHere.current) panel.current?.focus()
+    pickedHere.current = false
+  }, [selected.kind, selected.index])
+
   const building = selected.kind === 'file' ? buildings[selected.index] : undefined
   const district = selected.kind === 'dir' ? districts[selected.index] : undefined
   if (!building && !district) return null
 
   return (
-    <aside className={leaving ? 'panel details leaving' : 'panel details'} data-covers={leaving ? undefined : ''} inert={leaving} tabIndex={-1} aria-label={building ? 'File details' : 'Folder details'}>
+    <aside ref={panel} className={leaving ? 'panel details leaving' : 'panel details'} data-covers={leaving ? undefined : ''} inert={leaving} tabIndex={-1} aria-label={building ? 'File details' : 'Folder details'}>
       <button type="button" className="close" aria-label="Close details" onClick={onClose}>
         ×
       </button>
-      {building && <FileDetails city={city} repo={repo} graph={graph} friday={friday} building={building} onSelect={onSelect} onFly={onFly} />}
-      {district && <FolderDetails city={city} repo={repo} district={district} onSelect={onSelect} onFly={onFly} />}
+      {building && <FileDetails city={city} repo={repo} graph={graph} friday={friday} building={building} onSelect={select} onFly={onFly} />}
+      {district && <FolderDetails city={city} repo={repo} district={district} onSelect={select} onFly={onFly} />}
     </aside>
   )
 }
@@ -58,7 +74,7 @@ function FileDetails({ city, repo, graph, friday, building, onSelect, onFly }: A
   // TODO and FIXME notes in the comments of the file.
   const notes = graph?.todos[building.index] ?? 0
   // Parks, warehouses, billboards and landmarks are the same height whatever is inside them.
-  const setsHeight = !building.landmark && !['docs', 'generated', 'asset', 'config'].includes(building.kind)
+  const setsHeight = !building.landmark && isTower(building.kind)
 
   return (
     <>
@@ -438,6 +454,11 @@ function Breadcrumb({
 
 function CopyButton({ text }: { text: string }) {
   const [result, setResult] = useState<'Copied' | 'Cannot copy' | null>(null)
+  useEffect(() => {
+    if (!result) return
+    const timer = window.setTimeout(() => setResult(null), 1500)
+    return () => window.clearTimeout(timer)
+  }, [result])
   return (
     <button
       type="button"
@@ -449,7 +470,6 @@ function CopyButton({ text }: { text: string }) {
           // The browser did not give access to the clipboard.
           setResult('Cannot copy')
         }
-        setTimeout(() => setResult(null), 1500)
       }}
     >
       {result ?? 'Copy path'}

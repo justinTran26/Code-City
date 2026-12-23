@@ -42,11 +42,25 @@ export function RepoBar({ loaded, loading, error, fileCount, totalBytes, hiddenF
     else if (loaded !== seen.loaded) setOpen(false)
   }
 
+  // When the new city closes the panel, the button that asked for it goes away. The keyboard goes back to the bar.
+  const askedHere = useRef(false)
+  const ask = (load: () => void) => {
+    askedHere.current = true
+    load()
+  }
+  useEffect(() => {
+    if (open) return
+    if (askedHere.current && document.activeElement === document.body) buttonRef.current?.focus()
+    askedHere.current = false
+  }, [open])
+
   // A press anywhere else closes the panel.
   useEffect(() => {
     if (!open) return
     function onPointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+      if (rootRef.current?.contains(event.target as Node)) return
+      askedHere.current = false
+      setOpen(false)
     }
     window.addEventListener('pointerdown', onPointerDown, true)
     return () => window.removeEventListener('pointerdown', onPointerDown, true)
@@ -60,7 +74,7 @@ export function RepoBar({ loaded, loading, error, fileCount, totalBytes, hiddenF
       return
     }
     setInputProblem('')
-    onLoad(ref)
+    ask(() => onLoad(ref))
   }
 
   const current = loaded?.data
@@ -141,13 +155,13 @@ export function RepoBar({ loaded, loading, error, fileCount, totalBytes, hiddenF
                 aria-current={current && !isSample && sameRepo(entry, current) ? 'true' : undefined}
                 onClick={() => {
                   setInputProblem('')
-                  onLoad(entry)
+                  ask(() => onLoad(entry))
                 }}
               >
                 {entry.owner}/{entry.repo}
               </button>
             ))}
-            <button type="button" className="chip" title="Sample repo that operates without the internet" aria-current={isSample ? 'true' : undefined} onClick={onSample}>
+            <button type="button" className="chip" title="Sample repo that operates without the internet" aria-current={isSample ? 'true' : undefined} onClick={() => ask(onSample)}>
               sample
             </button>
           </div>
@@ -186,7 +200,7 @@ export function RepoBar({ loaded, loading, error, fileCount, totalBytes, hiddenF
                       type="button"
                       className="link"
                       disabled={loading !== null}
-                      onClick={() => onLoad(current, { refresh: true })}
+                      onClick={() => ask(() => onLoad(current, { refresh: true }))}
                     >
                       Get new data
                     </button>
@@ -236,7 +250,7 @@ function TokenSettings() {
           const token = draft.trim()
           if (!token) return
           writeToken(token)
-          setSaved(true)
+          setSaved(readToken() !== '') // a browser can refuse to keep it
           setDraft('')
         }}
       >

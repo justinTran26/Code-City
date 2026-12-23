@@ -32,6 +32,8 @@ export function TourCard({ stop, step, total, onBack, onNext, onEnd }: TourCardP
     function onKeyDown(event: KeyboardEvent) {
       // Leave the arrow keys alone while someone is typing in a box.
       if (event.target instanceof HTMLInputElement) return
+      // The browser has its own use for Alt and an arrow. A key that is held down must not run through all the stops.
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return
       if (event.key === 'ArrowRight') actions.current.onNext()
       else if (event.key === 'ArrowLeft' && !actions.current.isFirst) actions.current.onBack()
       else if (event.key === 'Escape') actions.current.onEnd()

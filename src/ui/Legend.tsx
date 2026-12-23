@@ -85,10 +85,9 @@ export function Legend({
   const activeKind = filter?.by === 'kind' ? filter.kind : null
   const activeLandmark = filter?.by === 'landmark' ? filter.landmark : null
 
-  // Long lists are cut short, but never so the active entry is hidden.
-  const shownSectors = allSectors || (activeSector ?? 0) >= COLLAPSED_SECTORS ? sectors : sectors.slice(0, COLLAPSED_SECTORS)
-  const activePosition = languages.findIndex((stat) => stat.language.name === activeLanguage)
-  const shownLanguages = allLanguages || activePosition >= COLLAPSED_COUNT ? languages : languages.slice(0, COLLAPSED_COUNT)
+  // Long lists are cut short, but the active entry always stays.
+  const shownSectors = allSectors ? sectors : sectors.filter((sector, position) => position < COLLAPSED_SECTORS || sector.index === activeSector)
+  const shownLanguages = allLanguages ? languages : languages.filter(({ language }, position) => position < COLLAPSED_COUNT || language.name === activeLanguage)
   const shownKinds = SPECIAL_KINDS.filter((kind) => kinds[kind] > 0)
   const shownLandmarks = LANDMARK_KINDS.filter((landmark) => (landmarks[landmark] ?? 0) > 0)
 
@@ -101,12 +100,12 @@ export function Legend({
 
   const roadworks = useMemo(() => graph?.todos.filter((notes) => notes > 0).length ?? 0, [graph])
 
-  const tabs: { id: LegendSection; label: string; count: number | null; rule: string }[] = [
-    { id: 'sectors', label: 'Sectors', count: sectors.length, rule: 'A pale border and a large name sign show one service, app or package.' },
-    { id: 'color', label: 'Color', count: languages.length, rule: 'The color of a building shows the language of the file. Parks are the one exception. The grass is always green, and the edge of the park shows the language.' },
-    { id: 'shape', label: 'Shape', count: shownKinds.length, rule: 'The shape of a building shows the type of file.' },
-    { id: 'landmarks', label: 'Landmarks', count: shownLandmarks.length, rule: 'A special building shows a file that you know.' },
-    { id: 'traffic', label: 'Traffic', count: null, rule: 'Each vehicle is one import. It goes from the file that imports to the file that it imports. A light beam on a roof shows where a trip starts and where it ends. Click a building to see only the traffic of that file.' },
+  const tabs: { id: LegendSection; label: string; rule: string }[] = [
+    { id: 'sectors', label: 'Sectors', rule: 'A pale border and a large name sign show one service, app or package.' },
+    { id: 'color', label: 'Color', rule: 'The color of a building shows the language of the file. Parks are the one exception. The grass is always green, and the edge of the park shows the language.' },
+    { id: 'shape', label: 'Shape', rule: 'The shape of a building shows the type of file.' },
+    { id: 'landmarks', label: 'Landmarks', rule: 'A special building shows a file that you know.' },
+    { id: 'traffic', label: 'Traffic', rule: 'Each vehicle is one import. It goes from the file that imports to the file that it imports. A light beam on a roof shows where a trip starts and where it ends. Click a building to see only the traffic of that file.' },
   ]
   const open = tabs.find((tab) => tab.id === section)
 
@@ -118,6 +117,8 @@ export function Legend({
         if (event.key !== 'Escape' || !open) return
         // Keep this Escape from also closing the details panel.
         event.stopPropagation()
+        // The part that closes can hold the keyboard. Its button takes over.
+        event.currentTarget.querySelector<HTMLElement>('.legend-tab[aria-expanded="true"]')?.focus()
         onSection(null)
       }}
     >
@@ -149,10 +150,10 @@ export function Legend({
                     </button>
                   </li>
                 ))}
-                {sectors.length > COLLAPSED_SECTORS && (
+                {(allSectors || shownSectors.length < sectors.length) && (
                   <li>
                     <button type="button" className="legend-item" aria-expanded={allSectors} onClick={() => setAllSectors(!allSectors)}>
-                      {shownSectors.length === sectors.length ? 'Show less' : `+${sectors.length - shownSectors.length} more`}
+                      {allSectors ? 'Show less' : `+${sectors.length - shownSectors.length} more`}
                     </button>
                   </li>
                 )}
@@ -176,10 +177,10 @@ export function Legend({
                     </button>
                   </li>
                 ))}
-                {languages.length > COLLAPSED_COUNT && (
+                {(allLanguages || shownLanguages.length < languages.length) && (
                   <li>
                     <button type="button" className="legend-item" aria-expanded={allLanguages} onClick={() => setAllLanguages(!allLanguages)}>
-                      {shownLanguages.length === languages.length ? 'Show less' : `+${languages.length - shownLanguages.length} more`}
+                      {allLanguages ? 'Show less' : `+${languages.length - shownLanguages.length} more`}
                     </button>
                   </li>
                 )}
