@@ -20,6 +20,8 @@
  * landmarkShapes.ts holds the 3D shapes. This file only says which file is what.
  */
 
+import { isProgrammingLanguage, languageOf } from './languages.ts'
+
 export type LandmarkKind = 'library' | 'court' | 'townhall' | 'vault' | 'dock' | 'factory' | 'control' | 'gate'
 
 export type LandmarkInfo = {
@@ -30,8 +32,6 @@ export type LandmarkInfo = {
   file: string
   /** One sentence on why this building, for the details panel and the tour. */
   why: string
-  /** Color of its mark in the legend. */
-  color: string
   /** How tall the shape is, as a multiple of how wide it is. */
   tall: number
 }
@@ -42,7 +42,6 @@ export const LANDMARKS: Record<LandmarkKind, LandmarkInfo> = {
     label: 'Library',
     file: 'README',
     why: 'The README gives information about the project. Thus it is a library with an open book on the roof.',
-    color: '#e9d9b8',
     tall: 0.98,
   },
   court: {
@@ -50,7 +49,6 @@ export const LANDMARKS: Record<LandmarkKind, LandmarkInfo> = {
     label: 'Courthouse',
     file: 'LICENSE',
     why: 'The license is the law of the repo. It tells you what you can do with the code and what you must not do.',
-    color: '#f3f5fa',
     tall: 1.02,
   },
   townhall: {
@@ -58,7 +56,6 @@ export const LANDMARKS: Record<LandmarkKind, LandmarkInfo> = {
     label: 'Town hall',
     file: 'Manifest',
     why: 'The manifest records the name, the version and the dependencies of the project.',
-    color: '#c9644a',
     tall: 1.32,
   },
   vault: {
@@ -66,7 +63,6 @@ export const LANDMARKS: Record<LandmarkKind, LandmarkInfo> = {
     label: 'Vault',
     file: 'Lockfile',
     why: 'The lockfile records the exact version of each dependency. The vault keeps these versions safe.',
-    color: '#f5c542',
     tall: 1.02,
   },
   dock: {
@@ -74,7 +70,6 @@ export const LANDMARKS: Record<LandmarkKind, LandmarkInfo> = {
     label: 'Container dock',
     file: 'Dockerfile',
     why: 'Docker puts the code into containers. The dock is the place for these containers.',
-    color: '#2496ed',
     tall: 0.82,
   },
   factory: {
@@ -82,7 +77,6 @@ export const LANDMARKS: Record<LandmarkKind, LandmarkInfo> = {
     label: 'Factory',
     file: 'CI workflow',
     why: 'The CI workflow builds and tests each change. It is the assembly line of the repo.',
-    color: '#9aa6ba',
     tall: 0.86,
   },
   control: {
@@ -90,7 +84,6 @@ export const LANDMARKS: Record<LandmarkKind, LandmarkInfo> = {
     label: 'Control room',
     file: 'Config',
     why: 'The config file contains settings. These settings control how the tools build and examine the code.',
-    color: '#5eead4',
     tall: 0.9,
   },
   gate: {
@@ -98,7 +91,6 @@ export const LANDMARKS: Record<LandmarkKind, LandmarkInfo> = {
     label: 'City gate',
     file: 'Entry point',
     why: 'The entry point is the file where the program starts.',
-    color: '#22c55e',
     tall: 1.15,
   },
 }
@@ -140,7 +132,8 @@ const LOCKFILES = new Set([
   'mix.lock',
   'pubspec.lock',
 ])
-const DOCKER = /^(dockerfile(\..+)?|.+\.dockerfile|(docker-)?compose(\..+)?\.ya?ml)$/
+const DOCKERFILE = /^(dockerfile(\..+)?|.+\.dockerfile)$/i
+const COMPOSE = /^(docker-)?compose(\..+)?\.ya?ml$/
 const CI_FILES = new Set(['.gitlab-ci.yml', 'jenkinsfile', '.travis.yml', 'azure-pipelines.yml', 'bitbucket-pipelines.yml'])
 const CONFIG =
   /^(tsconfig(\..+)?\.json|jsconfig\.json|.+\.config([.-][a-z0-9-]+)?\.(js|cjs|mjs|ts|cts|mts|json)|\.[a-z]+rc(\.[a-z]+)?|\.editorconfig|setup\.cfg|tox\.ini|pytest\.ini|mypy\.ini|ruff\.toml|\.env\.example|pnpm-workspace\.yaml|netlify\.toml|vercel\.json|\.pre-commit-config\.yaml|\.readthedocs\.ya?ml|(turbo|nx|lerna|biome|deno)\.jsonc?)$/
@@ -155,7 +148,9 @@ const NOT_THE_REAL_ENTRY = new Set([
   'e2e',
   'testdata',
   '__mocks__',
+  '__e2e__',
   'cypress',
+  'testing',
   'playgrounds',
   'starters',
   'boilerplate',
@@ -175,10 +170,14 @@ const NOT_THE_REAL_ENTRY = new Set([
   'benchmark',
   'benchmarks',
   'third_party',
+  'third-party',
+  'thirdparty',
+  'vendored',
   'test',
   'tests',
   '__tests__',
   'spec',
+  'specs',
   'fixtures',
   '__fixtures__',
   'examples',
@@ -191,6 +190,7 @@ const NOT_THE_REAL_ENTRY = new Set([
   'templates',
   'template',
   'node_modules',
+  'bower_components',
   'vendor',
   'dist',
   'build',
@@ -200,6 +200,17 @@ const NOT_THE_REAL_ENTRY = new Set([
 export function isManifest(fileName: string): boolean {
   const name = fileName.toLowerCase()
   return MANIFESTS.has(name) || MANIFEST_ENDING.test(name)
+}
+
+/** True for license.go, readme.ts and dockerfile.js: code that deals with such a file, and not the file itself. */
+function isCodeAbout(fileName: string): boolean {
+  const language = languageOf(fileName)
+  return isProgrammingLanguage(language) && language.name !== 'HTML'
+}
+
+/** True for every Dockerfile. "Dockerfile.go" is one, for a Go service, but "dockerfile.js" is not. */
+export function isDockerfile(fileName: string): boolean {
+  return DOCKERFILE.test(fileName) && (fileName.startsWith('Dockerfile') || !isCodeAbout(fileName))
 }
 
 /** The project a file belongs to: the nearest folder above it that is the top of a project. */
@@ -231,10 +242,11 @@ function startsProject(path: string, project: string): boolean {
 export function landmarkOf(path: string, projectRoots: ReadonlySet<string>): LandmarkKind | null {
   const slash = path.lastIndexOf('/')
   const folder = slash === -1 ? '' : path.slice(0, slash)
-  const name = path.slice(slash + 1).toLowerCase()
+  const fileName = path.slice(slash + 1)
+  const name = fileName.toLowerCase()
 
   // These can be anywhere.
-  if (DOCKER.test(name)) return 'dock'
+  if (isDockerfile(fileName) || COMPOSE.test(name)) return 'dock'
   if (CI_FILES.has(name)) return 'factory'
   if (/\.ya?ml$/.test(name) && (folder.endsWith('.github/workflows') || folder.endsWith('.circleci'))) return 'factory'
   if (ENTRY.test(name) && startsProject(path, projectOf(path, projectRoots))) return 'gate'
@@ -247,8 +259,8 @@ export function landmarkOf(path: string, projectRoots: ReadonlySet<string>): Lan
 
   // The rest only count at the top of the repo or of a sector.
   if (!projectRoots.has(folder)) return null
-  if (README.test(name)) return 'library'
-  if (LICENSE.test(name)) return 'court'
+  if (README.test(name) && !isCodeAbout(name)) return 'library'
+  if (LICENSE.test(name) && !isCodeAbout(name)) return 'court'
   if (LOCKFILES.has(name)) return 'vault'
   if (MANIFESTS.has(name) || MANIFEST_ENDING.test(name)) return 'townhall'
   if (CONFIG.test(name)) return 'control'

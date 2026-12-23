@@ -214,7 +214,7 @@ describe('copied files', () => {
     expect(copiedFrom(name, new Set([original]))).toBe(original)
   })
 
-  it.each(['copy-files.js', 'copy.ts', 'set-copy-constructor.ts', 'final.js', 'v3-docs.webp', 'finalize.ts', 'tailwind-v3.ts', 'StackTraceV8.js', 'photocopy.ts'])('%s is not', (name) => {
+  it.each(['copy-files.js', 'copy.ts', 'set-copy-constructor.ts', 'final.js', 'v3-docs.webp', 'finalize.ts', 'tailwind-v3.ts', 'StackTraceV8.js', 'photocopy.ts', 'cup-final-2022.json'])('%s is not', (name) => {
     expect(copiedFrom(name, new Set(['StackTrace.js']))).toBeNull()
   })
 

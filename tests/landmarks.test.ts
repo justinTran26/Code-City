@@ -48,6 +48,8 @@ describe('landmarkOf', () => {
   it.each([
     ['Dockerfile', 'dock'],
     ['services/api/Dockerfile.dev', 'dock'],
+    ['services/api/Dockerfile.go', 'dock'], // the image of a Go service
+    ['images/web.dockerfile', 'dock'],
     ['deploy/docker-compose.prod.yml', 'dock'],
     ['compose.yaml', 'dock'],
     ['.github/workflows/ci.yml', 'factory'],
@@ -71,6 +73,10 @@ describe('landmarkOf', () => {
     expect(landmark('tests/fixtures/main.py')).toBeNull() // not the real way in
     expect(landmark('src/maintenance.ts')).toBeNull()
     expect(landmark('CHANGELOG.md')).toBeNull()
+  })
+
+  it.each(['license.go', 'notice.tsx', 'readme.ts', 'src/languages/dockerfile.js'])('does not take %s for the file it is about', (path) => {
+    expect(landmark(path)).toBeNull()
   })
 
   it.each([

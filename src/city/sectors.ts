@@ -1,6 +1,6 @@
 /**
  * Finds the separate projects inside a repo: its services, apps and packages.
- * Each one becomes a "sector" of the city, with its own color and sign.
+ * Each one becomes a "sector" of the city, with its own border and name sign.
  *
  * A project is a folder with its own manifest: the file that names it and
  * lists what it depends on (package.json, go.mod, Cargo.toml, a Dockerfile
@@ -73,14 +73,26 @@ const NOT_PROJECTS = new Set([
   'demos',
   'samples',
   'sample',
+  'starters',
+  'boilerplate',
   'test',
   'tests',
   '__tests__',
+  'testing',
+  'spec',
+  'specs',
   'e2e',
+  '__e2e__',
+  'cypress',
   'testdata',
+  '__mocks__',
   'node_modules',
+  'bower_components',
   'vendor',
+  'vendored',
   'third_party',
+  'third-party',
+  'thirdparty',
   'dist',
   'build',
   'scripts',
@@ -88,6 +100,7 @@ const NOT_PROJECTS = new Set([
   // A docs site has a package.json, but it is documentation, not a product.
   'docs',
   'doc',
+  'documentation',
   'website',
   // A folder that only holds the Dockerfile is not the service itself.
   'docker',

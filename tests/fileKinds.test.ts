@@ -13,6 +13,8 @@ describe('kindOf', () => {
     'src/Contest.java', // ends in "test" but not as a separate word
     'src/latest.js',
     'requirements.txt',
+    'src/contest.js',
+    'src/languages/dockerfile.js', // about Dockerfiles, and not one itself
   ])('%s is code', (path) => {
     expect(kindOf(path)).toBe('code')
   })
@@ -28,6 +30,10 @@ describe('kindOf', () => {
     'src/Shop.Tests/CartTests.cs',
     'types/index.test-d.ts',
     'conftest.py',
+    'test.js',
+    'pkg/tests.py',
+    'src/parser_tests.rs',
+    'spec.js',
     'tests/README.md', // anything in a test folder counts as tests
   ])('%s is a test', (path) => {
     expect(kindOf(path)).toBe('test')

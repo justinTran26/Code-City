@@ -329,6 +329,16 @@ describe('city layout', () => {
 })
 
 describe('buildCity', () => {
+  it('keeps the files that make the projects and the landmarks, however small they are', () => {
+    const files: FileEntry[] = Array.from({ length: MAX_FILES }, (_, i) => [`packages/${i % 2 ? 'core' : 'cli'}/src/file${i}.ts`, 1000 + i])
+    const small: FileEntry[] = [['LICENSE', 1], ['packages/core/package.json', 1], ['packages/cli/package.json', 1], ['packages/cli/README.md', 1]]
+    const { layout, hiddenFiles } = buildCity(repoWith([...files, ...small]))
+    expect(hiddenFiles).toBe(small.length)
+    expect(layout.buildings).toHaveLength(MAX_FILES)
+    expect(layout.sectors.map((sector) => sector.path).sort()).toEqual(['packages/cli', 'packages/core'])
+    for (const [path] of small) expect(layout.buildings.find((building) => building.path === path)?.landmark, path).toBeTruthy()
+  })
+
   it('draws only the largest files when a repo is over the limit', () => {
     const files: FileEntry[] = Array.from({ length: MAX_FILES + 50 }, (_, i) => [`dir${i % 40}/file${i}.ts`, i + 1])
     const city = buildCity(repoWith(files))

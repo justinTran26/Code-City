@@ -17,8 +17,8 @@ export const COPIER = {
 
 /** "Button copy.tsx", "Button copy 2.tsx", "Button - Copy (3).tsx", "Copy of Button.tsx", "Button (1).tsx" */
 const SURE: RegExp[] = [/^copy of (.+)$/i, /^(.+?)(?: -)? copy(?: ?\(?\d+\)?)?$/i, /^(.+?) ?\(\d+\)$/]
-/** "final_v2", "report-final-2", "slides_final_final". A number counts as one piece: in smaller pieces, a long one takes years to check. */
-const FINAL = /^(?:(.+)[ _-])?final(?:[ _-]?v?\d+(?!\d)|[ _-]?(?:final|copy))+$/i
+/** "final_v2", "report-final-2", "slides_final_final". A number counts as one piece: in smaller pieces, a long one takes years to check. A year ("cup-final-2022") is not the number of a copy. */
+const FINAL = /^(?:(.+)[ _-])?final(?:[ _-]?v?\d{1,2}(?!\d)|[ _-]?(?:final|copy))+$/i
 /** "Button-copy", "Button_copy2", "ButtonCopy", "Button_v2", "ButtonFinal", "Button.backup" */
 const PERHAPS: RegExp[] = [
   /^(.+)[ _.-](?:(?:copy|final|backup|dup|duplicate)[ _-]?\d*|v[2-5])$/i,

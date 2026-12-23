@@ -11,6 +11,7 @@ describe('mascotOf', () => {
     // Files known by name
     ['Dockerfile', 'whale'],
     ['services/api/Dockerfile.dev', 'whale'],
+    ['src/languages/dockerfile.js', null],
     ['docker-compose.yml', 'whale'],
     ['compose.prod.yaml', 'whale'],
     ['.dockerignore', 'whale'],
@@ -170,6 +171,12 @@ describe('placing mascots', () => {
     // Above every building in the folder.
     const tallest = Math.max(...layout.buildings.filter((building) => building.path.startsWith('node_modules/')).map((building) => building.baseY + building.height))
     expect(hole.y).toBeGreaterThan(tallest)
+  })
+
+  it('hangs it there too when the folder holds only one other folder, and is merged with it', () => {
+    const layout = buildCity({ ...sampleRepo, files: [...sampleRepo.files, ['vendor/github.com/a.go', 900], ['vendor/github.com/b.go', 300]] }).layout
+    expect(layout.districts.some((district) => district.path === 'vendor')).toBe(false)
+    expect(placeProps(layout).blackhole).toHaveLength(1)
   })
 
   it('never draws more than the cap of one mascot', () => {

@@ -27,7 +27,7 @@ export type Flight = {
 const ON_THE_PAD: Flight = { height: 0, thrust: 0 }
 
 /** No sudden change of speed at either end. */
-function ease(t: number): number {
+export function ease(t: number): number {
   const u = Math.min(Math.max(t, 0), 1)
   return u * u * u * (u * (u * 6 - 15) + 10)
 }

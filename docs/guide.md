@@ -10,7 +10,7 @@ Everything the city shows and what it means, how to use the app, and its limits.
 
 | In the city | In the codebase |
 |---|---|
-| Sector: ground with a pale border and a big name sign | A service, app or package: a folder with its own `package.json`, `go.mod`, `Cargo.toml`, `Dockerfile` or similar, or any folder directly inside `services/`, `apps/` or `packages/` |
+| Sector: ground with a pale border and a big name sign | A service, app or package: a folder with its own `package.json`, `go.mod`, `Cargo.toml`, `Dockerfile` or similar, or any folder directly inside `services/`, `apps/`, `cmd/`, `packages/`, `libs/` or `crates/` |
 | Raised block with a name on its front edge | Folder. Blocks on top of it are the folders inside |
 | Building | One file |
 | Taller building | More lines of code (estimated from file size, see below) |
@@ -27,8 +27,8 @@ Everything the city shows and what it means, how to use the app, and its limits.
 | Workshop: a roller door, and a hammer and wrench on the roof | Scripts and tooling (`scripts/`, `tools/`, shell scripts, Makefiles) |
 | Control box: a low dark cabinet with sliders on top | Config: `tsconfig.json`, `*.config.*`, dotfiles, YAML and TOML, data files in a `config/`, `conf/` or `settings/` folder, and everything in a `config/` folder at the top of a project |
 | Show home: pale walls, a white frame and a red flag | Examples, demos, playgrounds and starter templates. They show the product off, but they are not the product |
-| Warehouse: low gray shed | Generated or vendored files, such as bundles and snapshots, plus archives and compiled binaries |
-| Billboard: a framed picture | Images, fonts, audio, video and PDFs. They have no lines of code, so they never tower |
+| Warehouse: low gray shed | Generated or vendored files, such as bundles and snapshots, plus archives, databases and compiled binaries |
+| Billboard: a framed picture | Images, fonts, audio, video, PDFs and Office documents. They have no lines of code, so they never tower |
 
 **The sign on the hill** shows the name of the repo in big white letters, like the one above Hollywood. It stands behind the city, seen from the opening view, and the hill is higher when tall buildings would hide it. Click it to see the details of the whole repo. When you turn the city around, so that the sign would stand between you and the buildings, it sinks into the ground.
 
@@ -144,7 +144,7 @@ No AI is used inside the app. See [IDEAS.md](../IDEAS.md) for what people, stree
 - Each repo is saved in the browser for 24 hours, so reloads cost nothing. A repo too big for the browser's storage (about 5 MB) is asked for again each time.
 - If the repo in a shared link cannot be loaded, the sample city stands in for it. The address stays as it was, so a reload tries again.
 - Repos too big for GitHub to list in one go show a "too large" message.
-- At most 20,000 files are drawn. In bigger repos the smallest files are left out, and the repo panel says how many.
+- At most 20,000 files are drawn. In bigger repos the smallest files are left out, but never the manifests and landmarks, and the repo panel says how many.
 - Traffic comes from reading `import` lines, so it knows which file imports which, not which function calls which.
   - Imports are read in JavaScript and TypeScript (including Vue, Svelte and Astro files), Python, Go, and CSS, Sass and Less. Files in other languages have no traffic.
   - Only imports of files in the same repo count. Imports of outside packages go nowhere in the city.

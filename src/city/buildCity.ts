@@ -1,11 +1,24 @@
 import { buildTree } from '../github/buildTree.ts'
 import { createFileSearch, type FileSearch } from '../search.ts'
 import type { FileEntry, RepoData } from '../types.ts'
+import { isManifest, landmarkOf } from './landmarks.ts'
 import { buildCityLayout, type CityLayout } from './layout.ts'
+import { findSectors } from './sectors.ts'
 import { buildTour, type TourStop } from './tour.ts'
 
-/** Past this many files the frame rate suffers, so only the largest files are drawn. */
+/** Past this many files the frame rate suffers, so the smallest files are left out. */
 export const MAX_FILES = 20_000
+
+/**
+ * The files to draw in a repo that is over the limit: the largest ones, and
+ * the ones the city cannot do without. A package.json or a LICENSE is small,
+ * but without it a project has no sector and no landmarks.
+ */
+function mostImportant(files: readonly FileEntry[]): FileEntry[] {
+  const roots = new Set(['', ...findSectors(files.map(([path]) => path)).map((sector) => sector.path)])
+  const needed = new Set(files.filter(([path]) => isManifest(path.slice(path.lastIndexOf('/') + 1)) || landmarkOf(path, roots) !== null))
+  return [...files].sort((a, b) => Number(needed.has(b)) - Number(needed.has(a)) || b[1] - a[1]).slice(0, MAX_FILES)
+}
 
 let built = 0
 
@@ -30,7 +43,7 @@ export function buildCity(data: RepoData): CityModel {
   let hiddenFiles = 0
   if (files.length > MAX_FILES) {
     hiddenFiles = files.length - MAX_FILES
-    files = [...files].sort((a, b) => b[1] - a[1]).slice(0, MAX_FILES)
+    files = mostImportant(files)
   }
 
   const layout = buildCityLayout(buildTree(data.repo, files))

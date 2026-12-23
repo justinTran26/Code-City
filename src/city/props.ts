@@ -276,7 +276,8 @@ export function placeProps(layout: CityLayout): Record<PropKind, Prop[]> {
     if (!tallest || building.height > tallest.height) holes.set(folder, building)
   }
   for (const [folder, tallest] of holes) {
-    const district = districts.find((candidate) => candidate.path === folder)
+    // A folder that holds only one other folder is merged with it: "vendor/github.com".
+    const district = districts.find((candidate) => candidate.path === folder) ?? districts.find((candidate) => candidate.path.startsWith(`${folder}/`))
     if (!district) continue
     const size = Math.min(Math.max(Math.min(district.width, district.depth) * 0.5, 1.5), layout.size * 0.12)
     props.blackhole.push({ kind: 'blackhole', building: tallest.index, x: district.x, z: district.z, onRoof: false, y: tallest.baseY + tallest.height + size * 0.9, size, turn: 0 })

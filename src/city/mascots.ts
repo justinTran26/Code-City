@@ -13,6 +13,7 @@
  */
 
 import { kindOf } from './fileKinds.ts'
+import { isDockerfile } from './landmarks.ts'
 
 export type MascotKind =
   | 'alien'
@@ -121,7 +122,7 @@ export function mascotOf(path: string): MascotKind | null {
   // Files inside committed dependencies share the one black hole over their folder (see props.ts).
   if (dependencyFolderOf(path)) return null
 
-  if (lower.startsWith('dockerfile') || lower === 'containerfile' || lower === '.dockerignore' || extension === 'dockerfile') return 'whale'
+  if (isDockerfile(name) || /^dockerfile[-_]/.test(lower) || lower === 'containerfile' || lower === '.dockerignore') return 'whale'
   if (/^(docker-)?compose(\.[a-z0-9-]+)?\.ya?ml$/.test(lower)) return 'whale'
 
   if (lower === 'go.mod' || lower === 'go.work') return 'gopher'

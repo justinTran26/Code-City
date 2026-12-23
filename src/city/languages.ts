@@ -2,7 +2,7 @@
 
 export type Language = { name: string; color: string }
 
-export const OTHER: Language = { name: 'Other', color: '#7c8698' }
+const OTHER: Language = { name: 'Other', color: '#7c8698' }
 
 /** Each language once, with every extension that counts as it. */
 const LANGUAGES: [name: string, color: string, extensions: string][] = [
@@ -74,16 +74,21 @@ const LANGUAGES: [name: string, color: string, extensions: string][] = [
   ['Starlark', '#7ad080', 'bzl bazel star'],
   ['Template', '#e89a5a', 'hbs handlebars mustache ejs pug jade njk jinja jinja2 j2 liquid twig haml slim tmpl gotmpl'],
   ['Notebook', '#f0a050', 'ipynb'],
-  ['Image', '#f06ba8', 'png jpg jpeg gif svg webp ico avif bmp tiff psd'],
-  ['Font', '#e7a3ff', 'woff woff2 ttf otf eot'],
-  ['Media', '#ff9f6b', 'mp3 mp4 wav ogg webm mov m4a flac pdf'],
-  ['Binary', '#6f7a8c', 'zip gz tgz tar jar wasm bin exe dll so dylib class o a pyc'],
+  ['Image', '#f06ba8', 'png jpg jpeg gif svg webp ico icns avif bmp tif tiff psd heic heif'],
+  ['Font', '#e7a3ff', 'woff woff2 ttf ttc otf eot'],
+  ['Media', '#ff9f6b', 'mp3 mp4 wav ogg webm mov m4a m4v aac opus flac avi mkv pdf doc docx xls xlsx ppt pptx'],
+  [
+    'Binary',
+    '#6f7a8c',
+    'zip gz tgz tar bz2 xz 7z rar zst jar whl apk aab ipa dmg iso deb rpm wasm bin exe dll so dylib class o a pyc ' +
+      'db sqlite sqlite3 parquet npy npz pkl pickle onnx pt pth h5 safetensors tflite keystore jks p12 pfx fbx glb blend',
+  ],
 ]
 
 /** Names above that are not programming languages. Used when the app needs "real code" (the tallest source file, say). */
 const NOT_CODE = new Set(['Other', 'Notebook', 'JSON', 'YAML/TOML', 'Markdown', 'Text', 'Image', 'Font', 'Media', 'Binary'])
 
-/** Files that are not text at all: pictures, fonts, sound, video, archives, binaries. They have no lines of code. */
+/** Pictures, fonts, sound, video and office documents. Like the languages above called "Binary", they are not text, so they have no lines of code. */
 const ASSETS = new Set(['Image', 'Font', 'Media'])
 
 export function isAsset(language: Language): boolean {

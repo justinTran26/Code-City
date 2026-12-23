@@ -1,4 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
+import { isTower } from './fileKinds.ts'
+import { ease } from './flight.ts'
 import { BONE, BONES, JOINTS, KONG_ARM, KONG_LEG, type Vec } from './kongBones.ts'
 import type { Building, CityLayout } from './layout.ts'
 
@@ -15,8 +17,6 @@ export const KONG = {
   why: 'This is the highest building in the city, and its file has more than 5,000 lines. Make the file shorter, and King Kong goes away.',
 }
 
-/** Kinds that always have the same height, or are never high. */
-const NOT_A_TOWER = new Set<Building['kind']>(['docs', 'config', 'generated', 'asset'])
 /** Kinds with a flat roof and nothing on it. The others carry a pylon, a crane and so on (see props.ts). */
 const FREE_ROOF = new Set<Building['kind']>(['code', 'style'])
 
@@ -24,7 +24,7 @@ const FREE_ROOF = new Set<Building['kind']>(['code', 'style'])
 export function kongTower({ buildings }: Pick<CityLayout, 'buildings'>): Building | null {
   let highest: Building | null = null
   for (const building of buildings) {
-    if (building.landmark || building.dotted || NOT_A_TOWER.has(building.kind)) continue
+    if (building.landmark || building.dotted || !isTower(building.kind)) continue
     if (!highest || building.height > highest.height || (building.height === highest.height && (building.lines ?? 0) > (highest.lines ?? 0))) highest = building
   }
   return highest && (highest.lines ?? 0) > KONG_LINES ? highest : null
@@ -88,12 +88,8 @@ export function createKongPose(): KongPose {
   return { places: Array.from({ length: BONES }, () => new Vector3()), turns: Array.from({ length: BONES }, () => new Quaternion()) }
 }
 
-function smooth(t: number): number {
-  const u = Math.min(Math.max(t, 0), 1)
-  return u * u * u * (u * (u * 6 - 15) + 10)
-}
 /** How far along a stretch of time is, from 0 to 1. */
-const share = (clock: number, from: number, to: number) => smooth((clock - from) / (to - from))
+const share = (clock: number, from: number, to: number) => ease((clock - from) / (to - from))
 /** Goes up over the first `edge` seconds of a stretch, and down again over the last ones. */
 const during = (clock: number, from: number, to: number, edge: number) => share(clock, from, from + edge) * (1 - share(clock, to - edge, to))
 
@@ -149,7 +145,7 @@ function holdAt(done: number, turn: 0 | 1, low: number): { height: number; lift:
   // `moved` counts the moves that are over. For the one that is going on, that is one fewer.
   const start = moving ? low + turn * STEP + ((step - turn) / 2) * 2 * STEP : from
   if (!moving) return { height: start, lift: 0 }
-  const t = smooth((done - step) / 0.62)
+  const t = ease((done - step) / 0.62)
   return { height: start + 2 * STEP * t, lift: Math.sin(Math.PI * t) }
 }
 
@@ -288,7 +284,7 @@ function showing(frame: Frame, climb: KongClimb, clock: number, still: boolean):
     toward(frame.hands[side], onBody(frame, out * (0.6 + wave), 1.34 + wave, 0.1), loose(frame, scratchC.set(-out * 0.12, 1, 0.12), scratchD.set(-out, 0, 0)), strong)
     // Left, right, left, right: out slowly, in fast.
     const beat = (clock * 2.6 + side * 0.5) % 1
-    const away = beat < 0.62 ? smooth(beat / 0.62) : 1 - ((beat - 0.62) / 0.38) ** 2
+    const away = beat < 0.62 ? ease(beat / 0.62) : 1 - ((beat - 0.62) / 0.38) ** 2
     const fist = onBody(frame, out * (0.235 + 0.12 * away), 0.85 + 0.05 * away, 0.33 + 0.17 * away)
     toward(frame.hands[side], fist, loose(frame, scratchC.set(-out, 0.1, 0.05), scratchD.set(0, 1, 0)), beating)
   }
@@ -348,7 +344,7 @@ export function kongPose(time: number | null, climb: KongClimb, pose: KongPose):
   const back = climbSeconds * 2 + topSeconds - clock
   const there = still ? Infinity : Math.min(clock, Math.max(back, 0))
   const pull = smoothless((there - climbSeconds) / PULL_SECONDS)
-  const turned = smooth((there - climbSeconds - PULL_SECONDS) / TURN_SECONDS)
+  const turned = ease((there - climbSeconds - PULL_SECONDS) / TURN_SECONDS)
   climbing(frame, climb, Math.min(there / STEP_SECONDS, steps))
   if (pull > 0) gettingUp(frame, climb, pull, turned)
   if (turned > 0) showing(frame, climb, clock - climbSeconds - PULL_SECONDS - TURN_SECONDS, still)

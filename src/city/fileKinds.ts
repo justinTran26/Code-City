@@ -20,7 +20,7 @@
  * test, example, docs, style, tool, util, config.
  */
 
-import { isManifest } from './landmarks.ts'
+import { isDockerfile, isManifest } from './landmarks.ts'
 import { isAsset, isProgrammingLanguage, languageOf } from './languages.ts'
 
 export type FileKind = 'code' | 'test' | 'docs' | 'style' | 'util' | 'tool' | 'config' | 'example' | 'generated' | 'asset'
@@ -35,22 +35,19 @@ export type KindInfo = {
   drawnAs: string
   /** The same in a word or two, for the legend: "steel-frame tower". */
   look: string
-  /** Color of its mark in the legend. */
-  color: string
 }
 
 export const KINDS: Record<FileKind, KindInfo> = {
-  code: { kind: 'code', label: 'Code', one: 'Code file', drawnAs: 'building', look: 'building', color: '#8fa8c8' },
-  test: { kind: 'test', label: 'Tests', one: 'Test file', drawnAs: 'tower with a steel frame on top', look: 'steel-frame tower', color: '#f5b301' },
-  docs: { kind: 'docs', label: 'Docs', one: 'Documentation file', drawnAs: 'park', look: 'park', color: '#3f9b57' },
-  style: { kind: 'style', label: 'Styles', one: 'Stylesheet', drawnAs: 'mural', look: 'mural', color: '#e056c1' },
+  code: { kind: 'code', label: 'Code', one: 'Code file', drawnAs: 'building', look: 'building' },
+  test: { kind: 'test', label: 'Tests', one: 'Test file', drawnAs: 'tower with a steel frame on top', look: 'steel-frame tower' },
+  docs: { kind: 'docs', label: 'Docs', one: 'Documentation file', drawnAs: 'park', look: 'park' },
+  style: { kind: 'style', label: 'Styles', one: 'Stylesheet', drawnAs: 'mural', look: 'mural' },
   util: {
     kind: 'util',
     label: 'Utils',
     one: 'Utility or helper file',
     drawnAs: 'building with a power pylon on the roof',
     look: 'pylon',
-    color: '#38bdf8',
   },
   tool: {
     kind: 'tool',
@@ -58,7 +55,6 @@ export const KINDS: Record<FileKind, KindInfo> = {
     one: 'Script or tool file',
     drawnAs: 'workshop with a hammer and a wrench on the roof',
     look: 'workshop',
-    color: '#f97316',
   },
   config: {
     kind: 'config',
@@ -66,7 +62,6 @@ export const KINDS: Record<FileKind, KindInfo> = {
     one: 'Config file',
     drawnAs: 'low control box with sliders on top',
     look: 'control box',
-    color: '#5eead4',
   },
   example: {
     kind: 'example',
@@ -74,7 +69,6 @@ export const KINDS: Record<FileKind, KindInfo> = {
     one: 'Example, demo or template file',
     drawnAs: 'show home with pale walls, a white frame and a flag',
     look: 'show home',
-    color: '#f3ead2',
   },
   generated: {
     kind: 'generated',
@@ -82,7 +76,6 @@ export const KINDS: Record<FileKind, KindInfo> = {
     one: 'Generated or vendored file',
     drawnAs: 'warehouse',
     look: 'warehouse',
-    color: '#5b6880',
   },
   asset: {
     kind: 'asset',
@@ -90,8 +83,14 @@ export const KINDS: Record<FileKind, KindInfo> = {
     one: 'Image, font or media file',
     drawnAs: 'billboard',
     look: 'billboard',
-    color: '#f06ba8',
   },
+}
+
+const LOW = new Set<FileKind>(['docs', 'config', 'generated', 'asset'])
+
+/** Does the height of a building of this kind show its lines of code? Parks, control boxes, warehouses and billboards are low, whatever their size. */
+export function isTower(kind: FileKind): boolean {
+  return !LOW.has(kind)
 }
 
 /** The kinds that get their own entry in the legend, in the order shown. */
@@ -153,6 +152,8 @@ const MANIFEST_NAME = /^(package\.json|composer\.json|go\.mod|build\.gradle(\.kt
 const LOCKFILES = new Set(['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'go.sum', 'bun.lockb'])
 const GENERATED_NAME = /(\.min\.(js|mjs|css)|\.bundle\.js|\.map|\.snap|\.lock|\.pb\.go|_pb2\.py|\.g\.dart)$|\.generated\.|\.gen\.|_generated\.|^zz_generated\./
 
+// The rest of the names of a test file, for code only: test.js, tests.py, parser_tests.rs, spec.js.
+const TEST_CODE_NAME = /(^|[-_.])(tests?|spec)\./
 // foo.test.ts, foo.spec.js, foo-test.js, foo_test.go, test_foo.py, foo_spec.rb, foo.cy.ts, foo.e2e.ts, conftest.py
 const TEST_NAME = /(\.|_|-)(test|spec)(\.|-d\.)|\.(cy|e2e)\.[a-z]+$|^test_|^conftest\.py$/
 // testUtils.ts, test-helpers.js, FizzTestUtils.js, vitest.setup.ts: helpers for tests are part of the tests.
@@ -170,10 +171,8 @@ const DOCS_NAME =
 const LICENSE_NAME = /^(licen[sc]e|unlicense|copying)([-_.].*)?$/
 const PLAIN_EXTENSIONS = new Set(['', 'txt', 'md', 'rst', 'adoc'])
 
-const STYLE_EXTENSIONS = new Set(['css', 'scss', 'sass', 'less', 'styl', 'pcss'])
-// Shell scripts and the files that drive a build.
-const TOOL_EXTENSIONS = new Set(['sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd'])
-const TOOL_NAME = /^(makefile|justfile|rakefile|jenkinsfile|taskfile\.ya?ml|gulpfile\..+|gruntfile\..+|dockerfile(\..+)?|.+\.dockerfile)$/
+// Files that drive a build.
+const TOOL_NAME = /^(makefile|justfile|rakefile|jenkinsfile|taskfile\.ya?ml|gulpfile\..+|gruntfile\..+)$/
 // utils.ts, helpers.py, string_utils.go, dateUtil.java
 const UTIL_NAME = /(^|[-_.])(utils?|helpers?)\.[a-z0-9]+$|[a-z0-9](Utils?|Helpers?)\.[A-Za-z0-9]+$/
 
@@ -229,7 +228,7 @@ export function findStarterFolders(paths: Iterable<string>): ReadonlySet<string>
 }
 
 /** tsconfig.json, vite.config.ts, .eslintrc, .gitignore, package.json: the files that set a project up. */
-export function isConfigName(fileName: string): boolean {
+function isConfigName(fileName: string): boolean {
   const name = fileName.toLowerCase()
   return CONFIG_NAME.test(name) || MANIFEST_NAME.test(name) || (name.startsWith('.') && !name.endsWith('.md'))
 }
@@ -242,14 +241,17 @@ export function kindOf(path: string, starters: ReadonlySet<string> = NONE): File
   const folders = parts.slice(0, -1).map((part) => part.toLowerCase())
   const dot = lowerName.lastIndexOf('.')
   const extension = dot > 0 ? lowerName.slice(dot + 1) : ''
+  const language = languageOf(name)
+  const isCode = isProgrammingLanguage(language)
+  const isTool = language.name === 'Shell' || TOOL_NAME.test(lowerName) || isDockerfile(name)
 
   if (folders.some((folder) => GENERATED_FOLDERS.has(folder))) return 'generated'
   if (LOCKFILES.has(lowerName) || GENERATED_NAME.test(lowerName)) return 'generated'
 
   // Archives and compiled binaries were built by a machine, so they are stored in a warehouse.
-  if (languageOf(name).name === 'Binary') return 'generated'
+  if (language.name === 'Binary') return 'generated'
   // A picture is a picture wherever it is kept: a screenshot in a tests folder is not a test.
-  if (isAsset(languageOf(name))) return 'asset'
+  if (isAsset(language)) return 'asset'
 
   if (folders.some((folder) => TEST_FOLDERS.has(folder))) return 'test'
   if (!NEVER_A_TEST.has(extension)) {
@@ -261,26 +263,26 @@ export function kindOf(path: string, starters: ReadonlySet<string> = NONE): File
 
   // In a docs folder, the pages are parks. The code that builds the docs site (conf.py, a Vue theme) is still code.
   const inDocs = folders.some((folder) => DOCS_FOLDERS.has(folder))
-  if (inDocs && !isProgrammingLanguage(languageOf(name)) && !TOOL_NAME.test(lowerName) && !TOOL_EXTENSIONS.has(extension)) return 'docs'
+  if (inDocs && !isCode && !isTool) return 'docs'
   if (DOCS_EXTENSIONS.has(extension)) return 'docs'
   if (PLAIN_EXTENSIONS.has(extension) && DOCS_NAME.test(lowerName)) return 'docs'
-  if (LICENSE_NAME.test(lowerName) && !isProgrammingLanguage(languageOf(name))) return 'docs' // but not src/license.js
+  if (LICENSE_NAME.test(lowerName) && !isCode) return 'docs' // but not src/license.js
 
-  if (STYLE_EXTENSIONS.has(extension) || folders.some((folder) => STYLE_FOLDERS.has(folder))) return 'style'
+  if (language.name === 'CSS' || folders.some((folder) => STYLE_FOLDERS.has(folder))) return 'style'
 
   // `src/tools` holds the product's own code (an agent's tools, say). `tools/` at the top holds tooling.
   const beforeSrc = folders.includes('src') ? folders.slice(0, folders.indexOf('src')) : folders
   if (beforeSrc.some((folder) => TOOL_FOLDERS.has(folder))) return 'tool'
-  if (TOOL_EXTENSIONS.has(extension) || TOOL_NAME.test(lowerName)) return 'tool'
+  if (isTool) return 'tool'
 
+  if (isCode && TEST_CODE_NAME.test(lowerName)) return 'test'
   if (folders.some((folder) => UTIL_FOLDERS.has(folder))) return 'util'
   if (UTIL_NAME.test(lowerName) || UTIL_NAME.test(name)) return 'util'
 
-  const isCode = isProgrammingLanguage(languageOf(name))
   if (!isCode && folders.some((folder) => CONFIG_FOLDERS.has(folder))) return 'config'
   const topFolder = folders.length > 2 && PROJECT_CONTAINERS.has(folders[0]) ? folders[2] : folders[0]
   if (isCode && CONFIG_CODE_FOLDERS.has(topFolder)) return 'config'
-  if (isConfigName(name) || languageOf(name).name === 'YAML/TOML') return 'config'
+  if (isConfigName(name) || language.name === 'YAML/TOML') return 'config'
 
   return 'code'
 }

@@ -1,7 +1,7 @@
 import { hierarchy, treemap, type HierarchyNode, type HierarchyRectangularNode } from 'd3-hierarchy'
 import type { CityNode } from '../types.ts'
 import { DOTTED_HOUSE, isDottedHouse } from './dottedHouse.ts'
-import { findStarterFolders, folderKind, kindOf, type FileKind } from './fileKinds.ts'
+import { findStarterFolders, folderKind, isTower, kindOf, type FileKind } from './fileKinds.ts'
 import { isManifest, landmarkOf, landmarkRank, LANDMARKS, projectOf, type LandmarkKind } from './landmarks.ts'
 import { estimateLines, isProgrammingLanguage, languageOf, type Language } from './languages.ts'
 import { findSectors, type SectorInfo } from './sectors.ts'
@@ -326,7 +326,6 @@ export function buildCityLayout(tree: CityNode): CityLayout {
   const kinds = new Map<CityNode, FileKind>()
   const starters = findStarterFolders(laidOut.leaves().map((leaf) => leaf.data.path))
   for (const leaf of laidOut.leaves()) if (leaf.data.kind === 'file') kinds.set(leaf.data, kindOf(leaf.data.path, starters))
-  const isTower = (kind: FileKind | undefined) => kind !== 'docs' && kind !== 'generated' && kind !== 'asset' && kind !== 'config'
   const linesOf = (leaf: HierarchyRectangularNode<CityNode>) =>
     estimateLines(leaf.data.sizeBytes ?? 0, languageOf(leaf.data.name)) ?? 0
   // Landmarks: the well-known files that get a building of their own, always the same size.
@@ -358,7 +357,7 @@ export function buildCityLayout(tree: CityNode): CityLayout {
   }
   const landmarks = new Map<CityNode, LandmarkKind>()
   for (const [key, { node }] of best) landmarks.set(node, key.slice(0, key.indexOf(' ')) as LandmarkKind)
-  const towers = laidOut.leaves().filter((leaf) => isTower(kinds.get(leaf.data)) && !landmarks.has(leaf.data))
+  const towers = laidOut.leaves().filter((leaf) => isTower(kinds.get(leaf.data) ?? 'code') && !landmarks.has(leaf.data))
   // The scale is set by real source code when there is any. A 700 KB JSON or
   // Markdown data file is long, but it is not what "the longest file" means.
   const written = towers.filter((leaf) => isProgrammingLanguage(languageOf(leaf.data.name)))

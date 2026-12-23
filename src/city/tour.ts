@@ -1,5 +1,5 @@
 import { formatCount, plural } from '../format.ts'
-import { SPECIAL_KINDS, type FileKind } from './fileKinds.ts'
+import { isTower, SPECIAL_KINDS, type FileKind } from './fileKinds.ts'
 import { roadworksToShow } from './eggProps.ts'
 import type { CityFilter } from './filter.ts'
 import { LANDMARK_KINDS, LANDMARKS, type LandmarkKind } from './landmarks.ts'
@@ -220,10 +220,7 @@ export function buildTour(repoName: string, layout: CityLayout): TourStop[] {
 
   // Height. Parks, warehouses, billboards, control boxes and landmarks are the same height whatever their size, so only towers count.
   // A tower of source code makes the point better than a data file, so prefer one if there is one.
-  const towers = buildings.filter(
-    (building) =>
-      building.kind !== 'docs' && building.kind !== 'generated' && building.kind !== 'asset' && building.kind !== 'config' && !building.landmark,
-  )
+  const towers = buildings.filter((building) => isTower(building.kind) && !building.landmark)
   const written = towers.filter((building) => building.kind !== 'test' && isProgrammingLanguage(building.language))
   const tallest = (written.length > 0 ? written : towers).reduce<Building | undefined>(
     (best, each) => (best && best.height >= each.height ? best : each),
@@ -236,7 +233,7 @@ export function buildTour(repoName: string, layout: CityLayout): TourStop[] {
       title: 'High buildings have more lines of code',
       text:
         `The height of a building shows the number of lines of code. This is \`${tallest.name}\`, the highest ${written.length > 0 ? 'source file' : 'building'}. It has approximately ${plural(tallest.lines ?? 0, 'line')}. ` +
-        `Half of the files have fewer than ${plural(typical, 'line')}. The app calculates the number of lines from the file size.`,
+        `${typical > 0 ? `Half of the code files have ${plural(typical, 'line')} or fewer. ` : ''}The app calculates the number of lines from the file size.`,
       pick: visit({ kind: 'file', index: tallest.index }),
       filter: null,
     })
@@ -382,7 +379,7 @@ export function importStops(layout: CityLayout, graph: ImportGraph | null, earli
       title: 'Trains and stations connect projects',
       text:
         `A train is an import from one project to a different project. This is the train station of \`${stop.name}\`. Its trains ${[comes, goes].filter(Boolean).join(' and ')}. ` +
-        'The arrows on each track point to the project that is imported. A track with more imports has more trains. ' +
+        'The arrows on each track point to the project that the other project imports. A track with more imports has more trains. ' +
         (total > tracks.length ? `The city shows the ${tracks.length} busiest train lines of ${formatCount(total)}.` : `This city has ${plural(total, 'train line')}.`),
       pick: { kind: 'station', index },
       filter: null,

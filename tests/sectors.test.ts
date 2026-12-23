@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { kindOf } from '../src/city/fileKinds.ts'
+import { landmarkOf } from '../src/city/landmarks.ts'
 import { findSectors } from '../src/city/sectors.ts'
 
 const sectorsOf = (paths: string[]) => findSectors(paths).map((sector) => `${sector.path}:${sector.kind}`).sort()
@@ -39,8 +41,23 @@ describe('findSectors', () => {
         'packages/core/tests/fixtures/app/package.json',
         'node_modules/react/package.json',
         'templates/template-vue/package.json',
+        'starters/blog/package.json',
+        'cypress/package.json',
+        'third-party/zlib/package.json',
       ]),
     ).toEqual(['packages/core:package'])
+  })
+
+  it.each([
+    'boilerplate', 'demo', 'demos', 'example', 'examples', 'playground', 'playgrounds', 'sample', 'samples', 'starters',
+    '__e2e__', '__fixtures__', '__mocks__', '__tests__', 'cypress', 'e2e', 'fixtures', 'spec', 'specs', 'test', 'testdata', 'testing', 'tests',
+    'bower_components', 'node_modules', 'third-party', 'third_party', 'thirdparty', 'vendor', 'vendored',
+    'doc', 'docs', 'documentation',
+  ])('agrees with the rest of the city that %s is not a project of its own', (folder) => {
+    const paths = [`${folder}/thing/package.json`, `${folder}/thing/README.md`, 'packages/core/package.json']
+    expect(kindOf(`${folder}/thing/notes.md`)).not.toBe('code')
+    expect(sectorsOf(paths)).toEqual(['packages/core:package'])
+    expect(landmarkOf(`${folder}/main.ts`, new Set(['']))).toBeNull()
   })
 
   it('looks inside a workspace for the real projects', () => {

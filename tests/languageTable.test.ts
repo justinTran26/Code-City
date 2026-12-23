@@ -14,6 +14,10 @@ describe('languages', () => {
     ['flake.nix', 'Nix'],
     ['main.jl', 'Julia'],
     ['theme.pcss', 'CSS'],
+    ['AppIcon.icns', 'Image'],
+    ['report.docx', 'Media'],
+    ['data.sqlite3', 'Binary'],
+    ['model.safetensors', 'Binary'],
   ])('%s is %s', (name, language) => {
     expect(languageOf(name).name).toBe(language)
   })
