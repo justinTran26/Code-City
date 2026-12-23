@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom'
 import type { DirectionalLight } from 'three'
 import { addressFor } from './address.ts'
 import { buildCity, type CityModel } from './city/buildCity.ts'
+import { placeRoadworks, roadworksBox } from './city/eggProps.ts'
 import { CameraRig, FLY_ELEVATION, type CameraAim, type CameraApi } from './city/CameraRig.tsx'
 import { facingOf, type Facing } from './city/facing.ts'
 import { distanceToFit, FIELD_OF_VIEW, partInView } from './city/framing.ts'
@@ -14,12 +15,13 @@ import { DistrictLabels } from './city/DistrictLabels.tsx'
 import { HORIZON } from './city/ground.ts'
 import { HillSign } from './city/HillSign.tsx'
 import { samePick } from './city/picks.ts'
+import { StationMark } from './city/Marks.tsx'
 import { Sky } from './city/Sky.tsx'
 import { sameFilter, type CityFilter } from './city/filter.ts'
 import { adjustSharpness, FULL_SHARPNESS, pixelRatio } from './city/smoothness.ts'
 import { StreetLife } from './city/StreetLife.tsx'
-import { planTraffic, trackBoxes } from './city/trafficPlan.ts'
-import { trafficStop, withTrafficStop } from './city/tour.ts'
+import { hallBox, planTraffic, stationsIn, trackBoxes } from './city/trafficPlan.ts'
+import { importStops, withImportStops } from './city/tour.ts'
 import { homeDistance } from './city/view.ts'
 import { FrameWatch, Warmup } from './city/Warmup.tsx'
 import { isFriday } from './friday.ts'
@@ -74,6 +76,9 @@ const MIN_DISTANCE = 4
 /** The furthest, as a multiple of the distance that shows the whole city. */
 const MAX_DISTANCE = 2.5
 
+/** Room for the name sign above a station, in city units. */
+const STATION_SIGN = 1.6
+
 /** The share of the free part of the window that a building fills, at a usual look and at a close one. */
 const FILL = 0.68
 const FILL_CLOSE = 0.84
@@ -107,6 +112,34 @@ function aimAt(city: CityModel, graph: ImportGraph | null, pick: CityPick, close
   })
 }
 
+/** The cones and the TODO sign take up this share of the picture. The rest shows the building they belong to. */
+const FILL_ROADWORKS = 0.6
+
+/** Where the camera should look to show the cones and the TODO sign in front of a building. */
+function aimAtRoadworks(city: CityModel, graph: ImportGraph, index: number): CameraAim | null {
+  const sign = placeRoadworks(city.layout, graph).signs.find((each) => each.building === index)
+  if (!sign) return null
+  const box = roadworksBox(sign)
+  const tracks = trackBoxes(planTraffic(city.layout, graph, null, null).rail?.tracks ?? [], city.layout.avenue)
+  return (frame) => {
+    const distanceFrom = (facing: Facing) => Math.max(distanceToFit(box, facing, frame, FILL_ROADWORKS), 7)
+    const facing = facingOf(box, city.layout.buildings, distanceFrom, tracks)
+    return { target: [box.x, box.baseY + box.height, box.z], distance: distanceFrom(facing), ...facing }
+  }
+}
+
+/** Where the camera should look to show a train station, with some of its tracks on both sides. */
+function aimAtStation(city: CityModel, graph: ImportGraph, station: Station): CameraAim {
+  const hall = hallBox(station)
+  const box = { width: hall.width * 2, depth: hall.depth + 1, height: hall.height + STATION_SIGN }
+  const tracks = trackBoxes(planTraffic(city.layout, graph, null, null).rail?.tracks ?? [], city.layout.avenue)
+  return (frame) => {
+    const distanceFrom = (facing: Facing) => Math.max(distanceToFit(box, facing, frame, FILL_CLOSE), 14)
+    const facing = facingOf(hall, city.layout.buildings, distanceFrom, tracks, true)
+    return { target: [hall.x, hall.baseY + box.height / 2, hall.z], distance: distanceFrom(facing), ...facing }
+  }
+}
+
 export default function App() {
   const { loaded, loading, error, load, loadSample } = useRepo()
   const data = loaded?.data ?? null
@@ -123,8 +156,9 @@ export default function App() {
   }, [city, graph])
   const [hoveredTrip, setHoveredTrip] = useState<Trip | null>(null)
   const [hoveredRail, setHoveredRail] = useState<RailLine | Station | null>(null)
-  // The guided tour. Its stop about traffic can only be written once the imports are known.
-  const tour = useMemo(() => (city ? withTrafficStop(city.tour, trafficStop(city.layout, graph, city.tour)) : []), [city, graph])
+  // The guided tour. Its stops about traffic, notes and dead code can only be written once the imports are known.
+  const tour = useMemo(() => (city ? withImportStops(city.tour, importStops(city.layout, graph, city.tour)) : []), [city, graph])
+  const stations = useMemo(() => (city && graph ? stationsIn(city.layout, graph) : []), [city, graph])
 
   // The city that has been prepared and can be shown. Until it is the current one, the curtain is closed.
   const [preparedCity, setPreparedCity] = useState<CityModel | null>(null)
@@ -153,7 +187,7 @@ export default function App() {
   // True once a tour has ended, so the keyboard returns to the tour button.
   const [tourEnded, setTourEnded] = useState(false)
   const [offerTour, setOfferTour] = useState(tourNotSeenYet)
-  // The traffic stop joins the tour when the imports arrive, just before the closing stop.
+  // The stops about the text of the files join the tour when the imports arrive, just before the closing stop.
   // A visitor who is on the closing stop at that moment stays on it.
   const [tourLength, setTourLength] = useState(tour.length)
   if (tour.length !== tourLength) {
@@ -161,6 +195,9 @@ export default function App() {
     if (tourStep !== null && tourStep === tourLength - 1) setTourStep(tour.length - 1)
   }
   const touring = tourStep !== null
+  // The train station that the tour shows now. A station is not a file or a folder, so it cannot be selected.
+  const tourPick = tourStep === null ? null : (tour[tourStep]?.pick ?? null)
+  const tourStation = tourPick?.kind === 'station' ? (stations[tourPick.index] ?? null) : null
   // Selecting a file leaves only its traffic on the streets. At a tour stop the file is only
   // marked, so the traffic keeps running until the stop that explains it.
   const trafficFile = selected?.kind === 'file' && (!touring || tour[tourStep]?.traffic) ? selected.index : null
@@ -170,7 +207,7 @@ export default function App() {
   const panel = open ?? closing ?? null
   // What is picked stays in the part of the window that no panel covers (see framing.ts).
   const reframe = useCallback(() => cameraRef.current?.reframe(), [])
-  useFrameNow(selected !== null, `${open?.kind} ${open?.index} ${tourStep}`, reframe)
+  useFrameNow(selected !== null || tourStation !== null, `${open?.kind} ${open?.index} ${tourStep}`, reframe)
 
   function showLegendSection(section: LegendSection | null) {
     setLegendSection(section)
@@ -201,10 +238,15 @@ export default function App() {
     setHelp(false)
     setFilter(stop.filter)
     setDrifting(true)
-    if (stop.pick) {
+    if (stop.pick?.kind === 'station') {
+      const station = stations[stop.pick.index]
+      // The card must be on the page before the flight starts: the camera aims for the space it leaves free.
+      flushSync(() => setSelected(null))
+      if (city && graph && station) cameraRef.current?.flyTo(aimAtStation(city, graph, station), true)
+    } else if (stop.pick) {
       // From the front, so the names painted on the ground read the right way up. Close, so the building the stop is about is easy to see.
-      // The traffic stop stays farther away, so the arcs and the vehicles on the streets are in view.
-      handleSelect(stop.pick, { fly: true, fromFront: true, close: !stop.traffic })
+      // The stop about traffic stays farther away, so the arcs and the vehicles on the streets are in view.
+      handleSelect({ kind: stop.pick.kind, index: stop.pick.index }, { fly: true, fromFront: true, close: !stop.traffic, roadworks: stop.roadworks })
     } else {
       setSelected(null)
       cameraRef.current?.home()
@@ -244,9 +286,9 @@ export default function App() {
   }
 
   const fly = useCallback(
-    (pick: CityPick, fromFront = false, close = false) => {
+    (pick: CityPick, fromFront = false, close = false, roadworks = false) => {
       if (!city) return
-      const aim = aimAt(city, graph, pick, close)
+      const aim = (roadworks && graph && aimAtRoadworks(city, graph, pick.index)) || aimAt(city, graph, pick, close)
       if (aim) cameraRef.current?.flyTo(aim, fromFront)
       else cameraRef.current?.home()
     },
@@ -258,13 +300,13 @@ export default function App() {
   }, [])
 
   const handleSelect = useCallback(
-    (pick: CityPick, options?: { fly?: boolean; fromFront?: boolean; close?: boolean }) => {
+    (pick: CityPick, options?: { fly?: boolean; fromFront?: boolean; close?: boolean; roadworks?: boolean }) => {
       // In a narrow window the details open where the legend does.
       if (window.matchMedia(NARROW).matches) setLegendSection(null)
       // The details must be on the page before the flight starts: the camera aims for the space they leave free.
       if (options?.fly) flushSync(() => setSelected(pick))
       else setSelected(pick)
-      if (options?.fly) fly(pick, options.fromFront, options.close)
+      if (options?.fly) fly(pick, options.fromFront, options.close, options.roadworks)
     },
     [fly],
   )
@@ -406,6 +448,7 @@ export default function App() {
             hovered={hovered}
             selected={selected}
             trafficFile={trafficFile}
+            station={tourStation}
             filter={filter}
             onHover={handleHover}
             onSelect={handleCanvasSelect}
@@ -574,6 +617,8 @@ type SceneProps = {
   selected: CityPick | null
   /** The file whose traffic is all the city shows. Null means the traffic of every file. */
   trafficFile: number | null
+  /** The train station that the guided tour shows. */
+  station: Station | null
   filter: CityFilter | null
   onHover: (pick: CityPick | null) => void
   onSelect: (pick: CityPick) => void
@@ -593,7 +638,7 @@ type SceneProps = {
 }
 
 /** Everything inside the 3D canvas: sky, fog, lights, camera and the city itself. */
-function Scene({ city, animate, drift, arrowKeys, openingFocus, hovered, selected, trafficFile, filter, onHover, onSelect, onUserMove, cameraRef, fireworks, friday, graph, hoveredTrip, onHoverTrip, onHoverRail, onPickFile, onPrepared, onSpell }: SceneProps) {
+function Scene({ city, animate, drift, arrowKeys, openingFocus, hovered, selected, trafficFile, station, filter, onHover, onSelect, onUserMove, cameraRef, fireworks, friday, graph, hoveredTrip, onHoverTrip, onHoverRail, onPickFile, onPrepared, onSpell }: SceneProps) {
   const { layout } = city
   const { size } = layout
   // Fog and zoom limits follow the "whole city" viewing distance, which depends on the window shape.
@@ -660,6 +705,7 @@ function Scene({ city, animate, drift, arrowKeys, openingFocus, hovered, selecte
         onHover={onHover}
         onSelect={onSelect}
       />
+      <StationMark key={`station-${city.id}`} station={station} layout={layout} />
       {fireworks > 0 && <Fireworks show={fireworks} citySize={size} maxHeight={layout.maxHeight} />}
       <DistrictLabels districts={layout.districts} sectors={layout.sectors} />
       {/* Last, so that everything above is in place when it starts. */}

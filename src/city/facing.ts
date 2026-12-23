@@ -29,12 +29,14 @@ const STEP = 0.05
 /** A little to one side of the front, so that a second wall shows how deep the building is. Best first. The last two look at a corner. */
 const SIDES = [0.22, -0.22, 0.5, -0.5, 0.85, -0.85]
 /** Only for a building that no place in front shows: from its sides and its back as well, and from high above. */
-const ALL_SIDES = [...SIDES, 1.25, -1.25, Math.PI - 0.22, Math.PI + 0.22]
+const ALL_SIDES = [...SIDES, 1.25, -1.25, Math.PI - 0.22, Math.PI + 0.22, 2.46, -2.46]
 const STRAIGHT_DOWN = 1.35
 /** Steeper than this, the walls hardly show. */
 const ALL_ROOF = 0.95
 /** This much of the building must be in sight. If no place shows as much, the one that shows the most wins. */
 const ENOUGH = 0.3
+/** The same for something that stands in a street. Its front is not the only side worth seeing. */
+const NEARLY_ALL = 0.9
 /** What it costs to hide the whole front, as an angle to climb by (in radians). A higher number climbs sooner. */
 const HIDDEN_COST = 1.2
 /** What stands on a roof is about this high, in city units. */
@@ -83,7 +85,7 @@ function blocks({ x, z, baseY, width, depth, height }: Obstacle, from: Point, to
 }
 
 /** The share of the building that can be seen from a place, from 0 to 1. */
-export function shareInSight(building: Building, others: readonly Obstacle[], { theta, elevation }: Facing, distance: number): number {
+export function shareInSight(building: Obstacle, others: readonly Obstacle[], { theta, elevation }: Facing, distance: number): number {
   const { x, z, baseY, width, depth, height } = building
   const eye: Point = [
     x + distance * Math.cos(elevation) * Math.sin(theta),
@@ -110,7 +112,7 @@ export function shareInSight(building: Building, others: readonly Obstacle[], { 
 }
 
 /** Is the camera so close to a track that it would fill the view? */
-function isBeside(track: Obstacle, building: Building, { theta, elevation }: Facing, distance: number): boolean {
+function isBeside(track: Obstacle, building: Obstacle, { theta, elevation }: Facing, distance: number): boolean {
   const x = building.x + distance * Math.cos(elevation) * Math.sin(theta)
   const y = building.baseY + building.height / 2 + distance * Math.sin(elevation)
   const z = building.z + distance * Math.cos(elevation) * Math.cos(theta)
@@ -123,10 +125,12 @@ function isBeside(track: Obstacle, building: Building, { theta, elevation }: Fac
 }
 
 /**
- * The best place to look at a building from. `distanceFrom` says how far away the camera would stand in each case.
- * `tracks` are the train tracks in the city.
+ * The best place to look at a building from. It can also be the hall of a train station, or one part of a building. `distanceFrom` says how far away the camera would stand in each case.
+ * `tracks` are the train tracks in the city. With `walls` the camera goes to any side that
+ * shows nearly all of a wall, and never so high that it sees only the roof.
  */
-export function facingOf(building: Building, buildings: readonly Building[], distanceFrom: (facing: Facing) => number, tracks: readonly Obstacle[] = []): Facing {
+export function facingOf(building: Obstacle, buildings: readonly Obstacle[], distanceFrom: (facing: Facing) => number, tracks: readonly Obstacle[] = [], walls = false): Facing {
+  const enough = walls ? NEARLY_ALL : ENOUGH
   const lowest = bestElevation(building)
   // Only what stands around the line of sight can be in the way.
   const reach = distanceFrom({ theta: 0, elevation: lowest }) * 1.3 + Math.max(building.width, building.depth)
@@ -145,15 +149,15 @@ export function facingOf(building: Building, buildings: readonly Building[], dis
         const distance = distanceFrom(facing)
         const seen = shareInSight(building, near, facing, distance)
         const beside = nearTracks.some((track) => isBeside(track, building, facing, distance)) ? BESIDE_COST : 0
-        const cost = least + (1 - seen) * HIDDEN_COST + Math.max(ENOUGH - seen, 0) * 10 + beside
+        const cost = least + (1 - seen) * HIDDEN_COST + Math.max(enough - seen, 0) * 10 + beside
         if (cost < best.cost) best = { facing, seen, cost }
       })
     }
     return best
   }
   const front = search(SIDES, STEEPEST)
-  if (front.seen >= ENOUGH) return front.facing
+  if (front.seen >= enough) return front.facing
   // It stands right behind something higher. Then a look from the side or from above is better than none.
-  const around = search(ALL_SIDES, STRAIGHT_DOWN)
+  const around = search(ALL_SIDES, walls ? STEEPEST : STRAIGHT_DOWN)
   return around.cost < front.cost ? around.facing : front.facing
 }

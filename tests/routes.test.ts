@@ -4,7 +4,6 @@ import { MAX_FOCUS_TRIPS, MAX_ROAD_VEHICLES, planFleet } from '../src/city/fleet
 import type { Building } from '../src/city/layout.ts'
 import { BEND, buildRoadNetwork, createRouter, FACING_REACH, facingOnRoute, pointOnRoute, roundRoute, type Route } from '../src/city/routes.ts'
 import { loopLength, pointOnLoop } from '../src/city/streets.ts'
-import { trafficStop, withTrafficStop } from '../src/city/tour.ts'
 import { sampleRepo } from '../src/data/sampleRepo.ts'
 import { buildImportGraph, tripsOf } from '../src/imports/graph.ts'
 import type { RepoData } from '../src/types.ts'
@@ -291,39 +290,5 @@ describe('planFleet', () => {
     expect(shown.length).toBeGreaterThan(0)
     expect(shown.length).toBeLessThan(graph.trips.length)
     expect(shown.every((trip) => layout.buildings[trip.from].sector === sector || layout.buildings[trip.to].sector === sector)).toBe(true)
-  })
-})
-
-describe('the tour’s traffic stop', () => {
-  it('explains the traffic at the most imported file', () => {
-    const stop = trafficStop(layout, graph)!
-    expect(stop.title).toBe('Traffic shows imports')
-    expect(stop.pick).toEqual({ kind: 'file', index: graph.hubs[0] })
-    expect(stop.text).toContain(`\`${layout.buildings[graph.hubs[0]].name}\``)
-    expect(stop.text).toContain('the most imported file')
-    // Only this stop leaves just one file's traffic on the streets.
-    expect(stop.traffic).toBe(true)
-    expect(city.tour.some((each) => each.traffic)).toBe(false)
-  })
-
-  it('goes to the next most imported file when an earlier stop already went to the first', () => {
-    const taken = { title: '', text: '', pick: { kind: 'file' as const, index: graph.hubs[0] }, filter: null }
-    const stop = trafficStop(layout, graph, [taken])!
-    expect(stop.pick).toEqual({ kind: 'file', index: graph.hubs[1] })
-    expect(stop.text).toContain('one of the most imported files')
-  })
-
-  it('goes in just before the closing stop', () => {
-    const tour = withTrafficStop(city.tour, trafficStop(layout, graph))
-    expect(tour).toHaveLength(city.tour.length + 1)
-    expect(tour[tour.length - 2].title).toBe('Traffic shows imports')
-    expect(tour[tour.length - 1].title).toBe('End of the tour')
-  })
-
-  it('is left out while there is no traffic to explain', () => {
-    expect(trafficStop(layout, null)).toBeNull()
-    expect(withTrafficStop(city.tour, null)).toBe(city.tour)
-    const empty = buildImportGraph(layout.buildings, sampleRepo.files, { edges: [], read: 0, readable: 0 })
-    expect(trafficStop(layout, empty)).toBeNull()
   })
 })

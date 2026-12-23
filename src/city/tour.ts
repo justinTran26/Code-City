@@ -1,12 +1,15 @@
 import { formatCount, plural } from '../format.ts'
 import { SPECIAL_KINDS, type FileKind } from './fileKinds.ts'
+import { roadworksToShow } from './eggProps.ts'
 import type { CityFilter } from './filter.ts'
-import { LANDMARK_KINDS, LANDMARKS } from './landmarks.ts'
+import { LANDMARK_KINDS, LANDMARKS, type LandmarkKind } from './landmarks.ts'
 import { isProgrammingLanguage } from './languages.ts'
 import { CRANE_MIN_FILES } from './props.ts'
 import type { ImportGraph } from '../imports/graph.ts'
 import type { Building, CityLayout, District } from './layout.ts'
+import { mascotOf } from './mascots.ts'
 import { SECTOR_KINDS } from './sectors.ts'
+import { planTraffic, stationsIn } from './trafficPlan.ts'
 
 /**
  * The guided tour: a walk around the city that explains what everything
@@ -19,7 +22,8 @@ import { SECTOR_KINDS } from './sectors.ts'
  * has six sentences at most.
  */
 
-export type TourPick = { kind: 'file' | 'dir'; index: number }
+/** For a station, `index` is its place in the list that `stationsIn` gives. */
+export type TourPick = { kind: 'file' | 'dir' | 'station'; index: number }
 
 export type TourStop = {
   title: string
@@ -32,6 +36,8 @@ export type TourStop = {
   color?: string
   /** True at the stop about traffic. The city then shows the traffic of the file. At other stops the file is only marked. */
   traffic?: boolean
+  /** True at the stop about TODO notes. The camera goes to the cones in front of the building, and not to all of the building. */
+  roadworks?: boolean
 }
 
 /** 0.204 -> "20%". Small shares are "less than 1%" and never "0%". */
@@ -59,14 +65,7 @@ function sectorSummary(layout: CityLayout): string {
 /** The words of the stop for one kind of file. `name` is the file the stop goes to and `count` is how many the repo has. */
 type KindStop = { title: string; text: (name: string, count: number, total: number) => string }
 
-const KIND_STOPS: Record<Exclude<FileKind, 'code' | 'test'>, KindStop> = {
-  example: {
-    title: 'Show homes are examples',
-    text: (name, count, total) =>
-      `A pale building with a white frame and a red flag is an example file. This show home is \`${name}\`. ` +
-      'Examples, demos, playgrounds and templates show how to use the product. They are not part of the product. ' +
-      `This repo has ${plural(count, 'example file')}, which is ${share(count, total)} of all files.`,
-  },
+const KIND_STOPS: Record<Exclude<FileKind, 'code' | 'test' | 'example'>, KindStop> = {
   docs: {
     title: 'Parks are documentation',
     text: (name, count, total) =>
@@ -111,6 +110,18 @@ const KIND_STOPS: Record<Exclude<FileKind, 'code' | 'test'>, KindStop> = {
   },
 }
 
+/** What each landmark is, for the stop that explains them all. */
+const LANDMARK_MEANINGS: Record<LandmarkKind, string> = {
+  library: 'the library is the README',
+  court: 'the courthouse is the license',
+  townhall: 'the town hall is the manifest',
+  vault: 'the vault is the lockfile',
+  dock: 'the container dock is for Docker',
+  factory: 'the factory is the CI workflow',
+  control: 'the control room is the main config file',
+  gate: 'the city gate is the entry point',
+}
+
 const isCode = (building: Building) => isProgrammingLanguage(building.language)
 
 /**
@@ -119,7 +130,6 @@ const isCode = (building: Building) => isProgrammingLanguage(building.language)
  */
 const TYPICAL: Partial<Record<FileKind, (building: Building) => boolean>> = {
   test: isCode,
-  example: isCode,
   util: isCode,
   tool: isCode,
   docs: (building) => building.language.name === 'Markdown' || building.language.name === 'Text',
@@ -246,28 +256,32 @@ export function buildTour(repoName: string, layout: CityLayout): TourStop[] {
     })
   }
 
-  // Landmarks: the files every developer knows by name. The stop goes to the main one, nearest the top of the repo.
+  // Landmarks: the files every developer knows by name. The stop goes to the main one, nearest the top of the repo, and says what the others are.
   const landmarksHere = LANDMARK_KINDS.filter((kind) => (layout.landmarks[kind] ?? 0) > 0)
   if (landmarksHere.length > 0) {
-    const main = LANDMARKS[landmarksHere[0]]
-    const first = buildings
+    const main = buildings
       .filter((building) => building.landmark === landmarksHere[0])
       .sort((a, b) => a.path.split('/').length - b.path.split('/').length)[0]
-    const others = landmarksHere.slice(1).map((kind) => `a ${LANDMARKS[kind].label.toLowerCase()}`)
+    const meanings = landmarksHere.slice(1).map((kind) => LANDMARK_MEANINGS[kind])
+    // Three in a sentence, so that no sentence is too long.
+    const sentences = [0, 3, 6].map((from) => listed(meanings.slice(from, from + 3))).filter(Boolean)
     stops.push({
       title: 'Landmarks are files that all developers know',
-      text:
-        `A file that is in most repos has a special building with a name sign. This ${main.label.toLowerCase()} is \`${first.name}\`. ${main.why} ` +
-        (others.length > 0 ? `This repo also has ${listed(others)}. ` : '') +
-        'The legend tells you which file each landmark is.',
-      pick: visit({ kind: 'file', index: first.index }),
+      text: [
+        'A file that is in most repos has a special building with a name sign.',
+        `This ${LANDMARKS[landmarksHere[0]].label.toLowerCase()} is \`${main.name}\`.`,
+        ...sentences.map((sentence) => `${sentence[0].toUpperCase()}${sentence.slice(1)}.`),
+        'After the tour, use the legend to go to each landmark.',
+      ].join(' '),
+      pick: visit({ kind: 'file', index: main.index }),
       filter: null,
     })
   }
 
   // One stop for each kind of file the repo has, in the legend's order. Each goes to a real file of that kind.
+  // Example files get no stop. The legend explains them.
   for (const kind of SPECIAL_KINDS) {
-    if (kinds[kind] === 0) continue
+    if (kinds[kind] === 0 || kind === 'example') continue
     const example = exampleOf(kind)
     if (!example) continue
     if (kind === 'test') {
@@ -307,42 +321,109 @@ export function buildTour(repoName: string, layout: CityLayout): TourStop[] {
   return stops
 }
 
-/**
- * The tour's stop about traffic. It is added separately from the rest because
- * a repo's imports are read after its city has appeared (see useImports.ts).
- * Null while there is no traffic to explain.
- */
-export function trafficStop(layout: Pick<CityLayout, 'buildings'>, graph: ImportGraph | null, earlier: readonly TourStop[] = []): TourStop | null {
-  if (!graph || graph.trips.length === 0) return null
-
-  // The file most others import. It is selected, so its own traffic is all that is left on the streets.
-  let most = graph.hubs[0]
-  if (most === undefined) {
-    most = 0
-    graph.importedBy.forEach((importers, index) => {
-      if (importers.length > graph.importedBy[most].length) most = index
-    })
-  }
-  // If an earlier stop already went to that file, go to the next most imported one, so the camera has somewhere new to go.
-  const visited = new Set(earlier.map((stop) => (stop.pick?.kind === 'file' ? stop.pick.index : -1)))
-  const busiest = [most, ...graph.hubs].find((index) => !visited.has(index)) ?? most
-  const file = layout.buildings[busiest]
-  const importers = graph.importedBy[busiest].length
-
-  return {
-    title: 'Traffic shows imports',
-    text:
-      'Each vehicle is one import. It goes from the file that imports to the file that it imports. ' +
-      `This is \`${file.name}\`, ${busiest === most ? 'the most imported file' : 'one of the most imported files'}. ${plural(importers, 'file')} ${importers === 1 ? 'imports' : 'import'} it. ` +
-      'Now the city shows only the traffic of this file, and an arc connects the two roofs for each import. ' +
-      'After the tour, the Traffic part of the legend tells you what cars, buses and trains show.',
-    pick: { kind: 'file', index: busiest },
-    filter: null,
-    traffic: true,
-  }
+/** "`web`, `api` and 3 more" */
+function named(names: string[]): string {
+  const shown = names.length > 3 ? names.slice(0, 2) : names
+  const quoted = shown.map((name) => `\`${name}\``)
+  return names.length > 3 ? `${quoted.join(', ')} and ${names.length - 2} more` : listed(quoted)
 }
 
-/** The whole tour: the city's stops, with the traffic stop slotted in before the closing one. */
-export function withTrafficStop(stops: TourStop[], traffic: TourStop | null): TourStop[] {
-  return traffic ? [...stops.slice(0, -1), traffic, ...stops.slice(-1)] : stops
+/**
+ * The tour's stops about what the text of the files says: imports, train
+ * stations, TODO notes and dead code. They are added separately from the rest
+ * because a repo's files are read after its city has appeared (see
+ * useImports.ts). Empty while there is nothing to explain.
+ */
+export function importStops(layout: CityLayout, graph: ImportGraph | null, earlier: readonly TourStop[] = []): TourStop[] {
+  if (!graph) return []
+  const { buildings } = layout
+  const stops: TourStop[] = []
+  const visited = new Set(earlier.map((stop) => (stop.pick?.kind === 'file' ? stop.pick.index : -1)))
+  /** The best file that no earlier stop went to, so that the camera has somewhere new to go. Files are given best first. */
+  function fresh(files: readonly number[]): number {
+    const file = files.find((index) => !visited.has(index)) ?? files[0]
+    visited.add(file)
+    return file
+  }
+
+  // Cars and buses, at the file that most others import.
+  const cars = graph.trips.some((trip) => trip.vehicle === 'car')
+  const buses = graph.trips.some((trip) => trip.vehicle === 'bus')
+  if (cars || buses) {
+    const importers = (index: number) => graph.importedBy[index].length
+    const busiest = buildings.map(({ index }) => index).filter((index) => importers(index) > 0).sort((a, b) => importers(b) - importers(a) || a - b)
+    const file = fresh(busiest)
+    const kinds =
+      cars && buses
+        ? 'Buses go to the most imported files, and cars go to the other files in the same project.'
+        : cars ? 'A car is an import between two files in the same project.' : 'A bus is an import of one of the most imported files.'
+    stops.push({
+      title: 'Traffic shows imports',
+      text:
+        `Each vehicle is one import. It goes from the file that imports to the file that it imports. ${kinds} ` +
+        `This is \`${buildings[file].name}\`, ${file === busiest[0] ? 'the most imported file' : 'one of the most imported files'}, and ${plural(importers(file), 'file')} ${importers(file) === 1 ? 'imports' : 'import'} it. ` +
+        'Now the city shows only the traffic of this file. An arc connects the two roofs for each import, and light beams show where trips start and end.',
+      pick: { kind: 'file', index: file },
+      filter: null,
+      traffic: true,
+    })
+  }
+
+  // The station with the most imports. Every train in the city runs at this stop.
+  const stations = stationsIn(layout, graph)
+  if (stations.length > 0) {
+    const importsAt = ({ arriving, leaving }: (typeof stations)[number]) => [...arriving, ...leaving].reduce((sum, line) => sum + line.trips.length, 0)
+    const index = stations.reduce((best, station, at) => (importsAt(station) > importsAt(stations[best]) ? at : best), 0)
+    const { stop, arriving, leaving } = stations[index]
+    const { total, tracks } = planTraffic(layout, graph, null, null).rail!
+    const goes = leaving.length > 0 ? `go to ${named(leaving.map(({ to }) => to.name))}` : ''
+    const comes = arriving.length > 0 ? `come from ${named(arriving.map(({ from }) => from.name))}` : ''
+    stops.push({
+      title: 'Trains and stations connect projects',
+      text:
+        `A train is an import from one project to a different project. This is the train station of \`${stop.name}\`. Its trains ${[comes, goes].filter(Boolean).join(' and ')}. ` +
+        'The arrows on each track point to the project that is imported. A track with more imports has more trains. ' +
+        (total > tracks.length ? `The city shows the ${tracks.length} busiest train lines of ${formatCount(total)}.` : `This city has ${plural(total, 'train line')}.`),
+      pick: { kind: 'station', index },
+      filter: null,
+    })
+  }
+
+  const noted = roadworksToShow(layout, graph, visited)
+  if (noted !== null) {
+    const file = fresh([noted])
+    stops.push({
+      title: 'Traffic cones are TODO notes',
+      text:
+        'Traffic cones and an orange sign show that a file has TODO or FIXME notes. ' +
+        `The number on the sign is the number of notes. This is \`${buildings[file].name}\`. It has ${plural(graph.todos[file], 'note')}. ` +
+        `A file with more notes has more cones. This repo has ${plural(graph.todos.filter((notes) => notes > 0).length, 'file')} with notes.`,
+      pick: { kind: 'file', index: file },
+      filter: null,
+      roadworks: true,
+    })
+  }
+
+  // A file with a ghost because of its name does not show the point as well, so it comes last.
+  const isHaunted = (index: number) => Number(mascotOf(buildings[index].path) === 'ghost')
+  const unused = [...(graph.unused ?? [])].sort((a, b) => isHaunted(a) - isHaunted(b) || (buildings[b].lines ?? 0) - (buildings[a].lines ?? 0))
+  if (unused.length > 0) {
+    const file = fresh(unused)
+    stops.push({
+      title: 'Ghosts show possible dead code',
+      text:
+        `The app did not find a file that imports or starts \`${buildings[file].name}\`. Thus it has a ghost above its roof. The file can be dead code. ` +
+        `This repo has ${plural(unused.length, 'file')} of this type. ` +
+        'Some files have a ghost because of a word in their name, for example `legacy`. Click a building to see the reason.',
+      pick: { kind: 'file', index: file },
+      filter: null,
+    })
+  }
+
+  return stops
+}
+
+/** The whole tour: the city's stops, with the stops about the text of the files before the closing one. */
+export function withImportStops(stops: TourStop[], added: TourStop[]): TourStop[] {
+  return added.length > 0 ? [...stops.slice(0, -1), ...added, ...stops.slice(-1)] : stops
 }

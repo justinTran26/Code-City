@@ -262,7 +262,7 @@ describe('city layout', () => {
     expect(repo.layout.sectors).toHaveLength(0)
     const { flag } = placeProps(repo.layout)
     expect(flag.map((each) => each.building).sort()).toEqual(examples.map((building) => building.index).sort())
-    expect(repo.tour.map((stop) => stop.title)).toContain('Show homes are examples')
+    expect(repo.tour.map((stop) => stop.title)).not.toContain('Show homes are examples')
   })
 
   it('copes with empty and odd repos', () => {

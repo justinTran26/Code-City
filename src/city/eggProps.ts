@@ -1,8 +1,10 @@
 import type { ImportGraph } from '../imports/graph.ts'
+import { facingOf, shareInSight } from './facing.ts'
 import type { Building, CityLayout } from './layout.ts'
 import { mascotOf } from './mascots.ts'
 import type { Prop } from './props.ts'
 import type { SignText } from './textSigns.ts'
+import { planTraffic, trackBoxes, type Obstacle } from './trafficPlan.ts'
 import { dressingOf } from './venueProps.ts'
 import { FRONT_REACH } from './venueShapes.ts'
 
@@ -75,6 +77,35 @@ export function placeRoadworks(layout: CityLayout, graph: ImportGraph): { cones:
     for (const spot of CONE_SPOTS.slice(0, count)) cones.push({ ...base, kind: 'cone', x: x + spot * size, z: z + 0.04 * size, size: size * 0.38 })
   }
   return { cones, signs }
+}
+
+/** The cones and the sign of one building as a box, for the camera. */
+export function roadworksBox({ x, y, z, size }: Prop): Obstacle {
+  return { x, z, baseY: y, width: size * 3, depth: size, height: size * 1.4 }
+}
+
+/** The camera of the tour stands about this far from the cones, in city units. */
+const FROM_THE_CONES = 11
+/** It is not worth looking at more files than this for one with a clear sign. */
+const MOST_TRIED = 60
+
+/**
+ * The file with TODO notes that the tour goes to: the one with the most notes, of those whose
+ * sign can be seen from the front. A neighbor can hide a sign. `visited` holds the files that
+ * the tour has shown already. Null when no file has notes.
+ */
+export function roadworksToShow(layout: CityLayout, graph: ImportGraph, visited: ReadonlySet<number>): number | null {
+  const tracks = trackBoxes(planTraffic(layout, graph, null, null).rail?.tracks ?? [], layout.avenue)
+  const { signs } = placeRoadworks(layout, graph)
+  const inSight = (sign: Prop) => {
+    const box = roadworksBox(sign)
+    const near = [...layout.buildings, ...tracks].filter(
+      (each) => Math.abs(each.x - box.x) - each.width / 2 < FROM_THE_CONES * 2 && Math.abs(each.z - box.z) - each.depth / 2 < FROM_THE_CONES * 2,
+    )
+    return shareInSight(box, near, facingOf(box, layout.buildings, () => FROM_THE_CONES, tracks), FROM_THE_CONES) > 0.9
+  }
+  const fresh = signs.filter((sign) => !visited.has(sign.building))
+  return (fresh.slice(0, MOST_TRIED).find(inSight) ?? fresh[0] ?? signs[0])?.building ?? null
 }
 
 /** A ghost over the roof of every file that nobody uses. A file that already has one because of its name gets no second. */

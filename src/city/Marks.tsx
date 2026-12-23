@@ -9,8 +9,10 @@ import { isFlat } from './facing.ts'
 import { isHidden, type CityFilter } from './filter.ts'
 import { frameBars } from './frames.ts'
 import { roomAbove } from './framing.ts'
-import { SLAB_THICKNESS, type Building, type CityLayout, type District } from './layout.ts'
+import { SLAB_THICKNESS, type CityLayout, type District } from './layout.ts'
 import { markedPicks } from './picks.ts'
+import type { Station } from './rail.ts'
+import { hallBox, type Obstacle } from './trafficPlan.ts'
 import { usePresence } from './usePresence.ts'
 
 /** The one color that means "this is selected". The page uses the same one (`--highlight` in index.css). */
@@ -26,8 +28,21 @@ export function Marks({ layout, selected, filter }: { layout: CityLayout; select
     const building = layout.buildings[pick.index]
     // A building the filter has sunk is marked at the height it is drawn.
     const height = building.height * (isHidden(building, filter) ? SUNK_HEIGHT : 1)
-    return <BuildingMarker key={key} building={{ ...building, height }} beamHeight={layout.size * 0.45} beamFrom={roomAbove(building, layout)} leaving={leaving} />
+    const framed = building.landmark !== null || building.dotted || isFlat({ ...building, height })
+    return <BuildingMarker key={key} building={{ ...building, height }} framed={framed} beamHeight={layout.size * 0.45} beamFrom={roomAbove(building, layout)} leaving={leaving} />
   })
+}
+
+/** The beam of light over a station starts above its name sign. */
+const ABOVE_STATION_SIGN = 1.8
+
+/** Marks the train station that the guided tour shows. The mark on the one before fades away. */
+export function StationMark({ station, layout }: { station: Station | null; layout: CityLayout }) {
+  const before = useLeaving(station, isStill() ? 0 : undefined)
+  const marked = station ? [...before, station] : before
+  return marked.map((each) => (
+    <BuildingMarker key={each.stop.key} building={hallBox(each)} framed={false} beamHeight={layout.size * 0.45} beamFrom={ABOVE_STATION_SIGN} leaving={each !== station} />
+  ))
 }
 
 /** A strip that is brightest near the bottom and fades to nothing at the top. Used for the beam of light. */
@@ -61,12 +76,11 @@ const PING_SECONDS = 2.2
  *   - a beam of light that fades out as it rises. It starts above the roof, so that it does not cover what stands there
  *   - a ring on the ground that spreads out and fades, like a radar ping
  */
-function BuildingMarker({ building, beamHeight, beamFrom, leaving }: { building: Building; beamHeight: number; beamFrom: number; leaving: boolean }) {
+function BuildingMarker({ building, framed, beamHeight, beamFrom, leaving }: { building: Obstacle; framed: boolean; beamHeight: number; beamFrom: number; leaving: boolean }) {
   const presence = usePresence(leaving)
   const { width, depth, height } = building
   const narrow = Math.min(width, depth)
   const outline = Math.max(0.25, narrow * 0.08)
-  const framed = building.landmark !== null || building.dotted || isFlat(building)
   const lineRef = useRef<Group>(null)
   const beamRef = useRef<Mesh>(null)
   const pingRef = useRef<Mesh>(null)

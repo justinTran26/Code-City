@@ -2,7 +2,7 @@ import type { ImportGraph } from '../imports/graph.ts'
 import type { CityFilter } from './filter.ts'
 import { planFleet, type Fleet } from './fleet.ts'
 import type { Building, CityLayout } from './layout.ts'
-import { createTrackFinder, planRail, railSizes, stationsOf, type RailPlan, type Track } from './rail.ts'
+import { createTrackFinder, planRail, railSizes, stationsOf, type RailPlan, type Station, type Track } from './rail.ts'
 import { buildRoadNetwork, type RoadNetwork } from './routes.ts'
 
 /**
@@ -43,13 +43,23 @@ export function planTraffic(layout: CityLayout, graph: ImportGraph, selected: nu
   return plan
 }
 
+/** The train stations that the city shows while no file is selected and nothing is spotlighted. */
+export function stationsIn(layout: CityLayout, graph: ImportGraph): Station[] {
+  return stationsOf(planTraffic(layout, graph, null, null).rail?.tracks ?? [], layout.avenue)
+}
+
+/** The hall of a station as a box. It stands on legs, so its lower edge is above the street. */
+export function hallBox({ x0, x1, z0, z1, floor, roof }: Station): Obstacle {
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, width: x1 - x0, depth: z1 - z0, baseY: floor, height: roof - floor }
+}
+
 /** Something that can stand between the camera and a building. */
 export type Obstacle = Pick<Building, 'x' | 'z' | 'baseY' | 'width' | 'depth' | 'height'>
 
 /** The tracks as boxes, with room for a train on top, and the halls of the stations. */
 export function trackBoxes(tracks: readonly Track[], avenue: number): Obstacle[] {
   const { width } = railSizes(avenue)
-  const halls = stationsOf(tracks, avenue).map(({ x0, x1, z0, z1, floor, roof }) => ({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, width: x1 - x0, depth: z1 - z0, baseY: floor, height: roof - floor }))
+  const halls = stationsOf(tracks, avenue).map(hallBox)
   const ways = tracks.flatMap(({ route: { points }, y }) => {
     const boxes: Obstacle[] = []
     for (let i = 3; i < points.length; i += 3) {
